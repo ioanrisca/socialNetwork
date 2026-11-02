@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class UserService {
-    private final Repository<Integer, User> userRepository;
+    private final Repository<String, User> userRepository;
     private final Repository<Integer, Friendship> friendshipRepository;
 
     /**
@@ -16,7 +16,7 @@ public class UserService {
      * @param userRepository repository-ul pentru utilizatori
      * @param friendshipRepository repository-ul pentru prietenii
      */
-    public UserService(Repository<Integer, User> userRepository, Repository<Integer, Friendship> friendshipRepository) {
+    public UserService(Repository<String, User> userRepository, Repository<Integer, Friendship> friendshipRepository) {
         this.userRepository = userRepository;
         this.friendshipRepository = friendshipRepository;
     }
@@ -29,21 +29,20 @@ public class UserService {
      */
     public void addUser(String username, String firstName, String lastName) {
         User user = new User(username, firstName, lastName);
-        user.setId(getNewUserId());
         userRepository.save(user);
     }
 
     /**
      * Șterge un utilizator și toate prieteniile asociate lui.
-     * @param userID ID-ul utilizatorului de șters
+     * @param username usernameul utilizatorului de șters
      * @return utilizatorul șters sau null dacă nu a fost găsit
      */
-    public User removeUser(Integer userID) {
-        User u = userRepository.findById(userID);
+    public User removeUser(String username) {
+        User u = userRepository.findById(username);
         if(u != null) {
             List<Integer> friends = new ArrayList<>();
             for(Friendship f : friendshipRepository.findAll()) {
-                if(f.getIdUser1().equals(userID) ||  f.getIdUser2().equals(userID)) {
+                if(f.getIdUser1().equals(username) ||  f.getIdUser2().equals(username)) {
                     friends.add(f.getId());
                 }
             }
@@ -52,7 +51,7 @@ public class UserService {
                 removeFriendshipById(f);
             }
 
-            return userRepository.delete(userID);
+            return userRepository.delete(username);
         } else {
             throw new ServiceException("User not found!");
         }
@@ -80,16 +79,6 @@ public class UserService {
         return userRepository.findAll();
     }
 
-    private Integer getNewUserId() {
-        int max = 0;
-        for (User user : userRepository.findAll()) {
-            if(user.getId() > max) {
-                max = user.getId();
-            }
-        }
-        return max + 1;
-    }
-
     /**
      * Determină numărul de comunități (componente conexe) din rețea.
      * Folosește algoritmul DFS (Depth-First Search) pentru a parcurge graful.
@@ -97,7 +86,7 @@ public class UserService {
      * @return numărul de componente conexe
      */
     public int getNumberOfGroups(){
-        List<Integer> visited = new ArrayList<>();
+        List<String> visited = new ArrayList<>();
         int groups = 0;
 
         for(User user : userRepository.findAll()) {
@@ -113,7 +102,7 @@ public class UserService {
      * Metodă recursivă privată pentru parcurgerea în adâncime (DFS).
      * Marchează toate nodurile (utilizatorii) accesibile dintr-un nod sursă.
      */
-    private void dfs(User user, List<Integer> visited) {
+    private void dfs(User user, List<String> visited) {
         visited.add(user.getId());
         for(User f : user.getFriends()) {
             if(!visited.contains(f.getId())) {
@@ -127,13 +116,13 @@ public class UserService {
      *
      * @return o listă conținând ID-urile utilizatorilor din cea mai sociabilă comunitate
      */
-    public List<Integer> getMostActiveGroup(){
-        List<Integer> visited = new ArrayList<>();
-        List<Integer> group = new ArrayList<>();
+    public List<String> getMostActiveGroup(){
+        List<String> visited = new ArrayList<>();
+        List<String> group = new ArrayList<>();
         int maxPath = 0;
         for(User user : userRepository.findAll()) {
             if(!visited.contains(user.getId())) {
-                List<Integer> curentGroup = new ArrayList<>();
+                List<String> curentGroup = new ArrayList<>();
                 dfsForGroup(user, visited, curentGroup);
 
                 int length = getMaxLength(curentGroup);
@@ -150,7 +139,7 @@ public class UserService {
     /**
      * DFS adaptat pentru a aduna toți membrii unei comunități într-o listă.
      */
-    private void dfsForGroup(User user, List<Integer> visited, List<Integer> curentGroup) {
+    private void dfsForGroup(User user, List<String> visited, List<String> curentGroup) {
         visited.add(user.getId());
         curentGroup.add(user.getId());
         for(User f : user.getFriends()) {
@@ -164,11 +153,11 @@ public class UserService {
      * Calculează cel mai lung drum simplu dintr-o anumită comunitate.
      * Lansăm un DFS de căutare a drumului maxim din fiecare nod al comunității.
      */
-    private int getMaxLength(List<Integer> curentGroup) {
+    private int getMaxLength(List<String> curentGroup) {
         int max = 0;
-        for(Integer i : curentGroup) {
+        for(String i : curentGroup) {
             User startNode = userRepository.findById(i);
-            List<Integer> visited = new ArrayList<>();
+            List<String> visited = new ArrayList<>();
             int pathLength = dfsForLenght(startNode, visited);
             if(pathLength > max) {
                 max = pathLength;
@@ -180,7 +169,7 @@ public class UserService {
     /**
      * Parcurgere recursivă Backtracking/DFS pentru a găsi adâncimea maximă (drumul cel mai lung).
      */
-    private int dfsForLenght(User startNode, List<Integer> visited) {
+    private int dfsForLenght(User startNode, List<String> visited) {
         visited.add(startNode.getId());
         int max = 0;
         for(User f : startNode.getFriends()) {

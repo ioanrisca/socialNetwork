@@ -5,6 +5,8 @@ import domain.User;
 import domain.validators.Validator;
 import repository.InMemoryRepository;
 import repository.Repository;
+import repository.db.FriendshipDbRepository;
+import repository.db.UserDbRepository;
 import repository.file.FriendshipFileRepository;
 import repository.file.UserFileRepository;
 
@@ -66,7 +68,19 @@ public class RepositoryFactory  {
                 }
                 return new UserFileRepository(validator, filePath);
             case DATABASE:
-                return null;
+                String url = properties.getProperty("repository.db.url");
+                if(url == null || url.trim().isEmpty()) {
+                    throw new RepositoryFactoryException("Empty repository.db.url!");
+                }
+                String username = properties.getProperty("repository.db.user");
+                if(username == null || username.trim().isEmpty()) {
+                    throw new RepositoryFactoryException("Empty repository.db.username!");
+                }
+                String password = properties.getProperty("repository.db.password");
+                if(password == null || password.trim().isEmpty()) {
+                    throw new RepositoryFactoryException("Empty repository.db.password!");
+                }
+                return new UserDbRepository(validator, url, username, password);
             default:
                 throw new RepositoryFactoryException("Unknown repository type!");
         }
@@ -90,7 +104,19 @@ public class RepositoryFactory  {
                 }
                 return new FriendshipFileRepository(validator, filePath);
             case DATABASE:
-                return null;
+                String url = properties.getProperty("repository.db.url");
+                if(url == null || url.trim().isEmpty()) {
+                    throw new RepositoryFactoryException("Empty repository.db.url!");
+                }
+                String username = properties.getProperty("repository.db.username");
+                if(username == null || username.trim().isEmpty()) {
+                    throw new RepositoryFactoryException("Empty repository.db.username!");
+                }
+                String password = properties.getProperty("repository.db.password");
+                if(password == null || password.trim().isEmpty()) {
+                    throw new RepositoryFactoryException("Empty repository.db.password!");
+                }
+                return new FriendshipDbRepository(validator, url, username, password);
             default:
                 throw new RepositoryFactoryException("Unknown repository type!");
         }

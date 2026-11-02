@@ -1,9 +1,7 @@
 package ui;
 
-import domain.Friendship;
 import domain.User;
 import service.FriendshipService;
-import service.SocialNetworkService;
 import service.UserService;
 
 import java.util.InputMismatchException;
@@ -80,11 +78,11 @@ public class ConsoleUI {
     }
 
     private void uiRemoveUser() {
-        System.out.print("ID: ");
-        int id = scanner.nextInt();
+        System.out.print("Username: ");
+        String username = scanner.nextLine();
         scanner.nextLine();
 
-        User deletedUser = userService.removeUser(id);
+        User deletedUser = userService.removeUser(username);
         System.out.println("User " + deletedUser.getFirstname() + " deleted successfully!");
     }
 
@@ -94,24 +92,24 @@ public class ConsoleUI {
     }
 
     private void uiAddFriendship() {
-        System.out.print("First user's ID: ");
-        int id1 = scanner.nextInt();
-        System.out.print("Second  user's ID: ");
-        int id2 = scanner.nextInt();
+        System.out.print("First username: ");
+        String username1 = scanner.nextLine();
+        System.out.print("Second username: ");
+        String username2 = scanner.nextLine();
         scanner.nextLine();
 
-        friendshipService.addFriendship(id1, id2);
+        friendshipService.addFriendship(username1, username2);
         System.out.println("Friendship added successfully!");
     }
 
     private void uiRemoveFriendship() {
-        System.out.print("First user's ID: ");
-        int id1 = scanner.nextInt();
-        System.out.print("Second user's ID: ");
-        int id2 = scanner.nextInt();
+        System.out.print("First username: ");
+        String username1 = scanner.nextLine();
+        System.out.print("Second username: ");
+        String username2 = scanner.nextLine();
         scanner.nextLine();
 
-        friendshipService.removeFriendship(id1, id2);
+        friendshipService.removeFriendship(username1, username2);
         System.out.println("Friendship removed successfully!");
     }
 

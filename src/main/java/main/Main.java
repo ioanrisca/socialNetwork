@@ -5,12 +5,9 @@ import domain.User;
 import domain.validators.FriendshipValidator;
 import domain.validators.UserValidator;
 import domain.validators.Validator;
-import repository.InMemoryRepository;
 import repository.Repository;
 import repository.factory.RepositoryFactory;
-import repository.factory.RepositoryFactoryException;
 import service.FriendshipService;
-import service.SocialNetworkService;
 import service.UserService;
 import ui.ConsoleUI;
 
@@ -21,7 +18,7 @@ public class Main {
             Validator<Friendship> friendshipValidator = new FriendshipValidator();
 
             RepositoryFactory factory = new RepositoryFactory();
-            Repository<Integer, User> userRepo = factory.createUserRepository(userValidator);
+            Repository<String, User> userRepo = factory.createUserRepository(userValidator);
             Repository<Integer, Friendship> friendshipRepo = factory.createFriendshipRepository(friendshipValidator);
 
             UserService userService = new UserService(userRepo, friendshipRepo);

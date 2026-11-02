@@ -8,7 +8,7 @@ import repository.Repository;
  * Repository pentru utilizatori cu salvarea in baza de date
  *
  */
-public class UserDbRepository implements Repository<Integer, User> {
+public class UserDbRepository implements Repository<String, User> {
     private final Validator<User> validator;
     private final String url;
     private final String user;
@@ -29,7 +29,7 @@ public class UserDbRepository implements Repository<Integer, User> {
     }
 
     @Override
-    public User findById(Integer id) {
+    public User findById(String username) {
         throw new UnsupportedOperationException("JDBC implementation is required for Lab 4.");
     }
 
@@ -44,7 +44,7 @@ public class UserDbRepository implements Repository<Integer, User> {
     }
 
     @Override
-    public User delete(Integer id) {
+    public User delete(String username) {
         throw new UnsupportedOperationException("JDBC implementation is required for Lab 4.");
     }
 
