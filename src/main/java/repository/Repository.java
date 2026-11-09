@@ -3,50 +3,55 @@ package repository;
 import domain.Entity;
 
 /**
- * Interfața CRUD pentru gestionarea entităților.
- * @param <ID> - tipul identificatorului entității
- * @param <E> - tipul entității (trebuie să extindă Entity)
+ * CRUD repository interface for managing entities.
+ *
+ * @param <ID> the type of the entity's identifier
+ * @param <E>  the type of entity managed by this repository, extending Entity
  */
 public interface Repository<ID, E extends Entity<ID>> {
-    /**
-     * Caută o entitate după ID.
-     * @param id - ID-ul entității pe care o căutăm; nu poate fi null
-     * @return entitatea găsită sau null dacă nu există nicio entitate cu ID-ul dat
-     * @throws IllegalArgumentException dacă id-ul este null.
-     */
-    E findById(ID id);
 
     /**
-     * Returnează toate entitățile salvate.
-     * @return un obiect iterabil (ex: o listă sau o colecție) conținând toate entitățile
+     * Finds and returns an entity by its unique identifier.
+     *
+     * @param id the identifier of the entity to find; must not be null
+     * @return the found entity, or null if no entity exists with the specified id
+     * @throws IllegalArgumentException if the provided id is null
+     */
+    E findOne(ID id);
+
+    /**
+     * Retrieves all entities stored in the repository.
+     *
+     * @return an Iterable collection containing all persisted entities
      */
     Iterable<E> findAll();
 
     /**
-     * Salvează o entitate nouă.
-     * @param entity - entitatea care trebuie salvată; nu poate fi null
-     * @return null - dacă entitatea a fost salvată cu succes,
-     *         sau entitatea - dacă există deja o altă entitate cu acest ID
-     * @throws IllegalArgumentException dacă entitatea este null.
-     * @throws domain.validators.ValidationException dacă entitatea nu este validă.
+     * Saves a new entity to the repository.
+     *
+     * @param entity the entity to be saved; must not be null
+     * @return null if the entity was successfully saved, or the existing entity if an entity with this ID is already present
+     * @throws IllegalArgumentException if the provided entity is null
+     * @throws domain.validators.ValidationException if the entity fails domain validation rules
      */
     E save(E entity);
 
     /**
-     * Actualizează o entitate existentă.
-     * @param entity - entitatea cu datele actualizate; nu poate fi null
-     * @return null - dacă entitatea a fost actualizată,
-     *         sau entitatea - dacă nu există nicio entitate cu acest ID
-     * @throws IllegalArgumentException dacă entitatea este null.
-     * @throws domain.validators.ValidationException dacă entitatea nu este validă.
+     * Updates an existing entity in the repository.
+     *
+     * @param entity the entity containing updated data; must not be null
+     * @return null if the entity was updated successfully, or the entity itself if no entity with this ID exists
+     * @throws IllegalArgumentException if the provided entity is null
+     * @throws domain.validators.ValidationException if the updated entity fails domain validation rules
      */
     E update(E entity);
 
     /**
-     * Șterge entitatea cu ID-ul specificat.
-     * @param id - ID-ul entității care trebuie ștearsă; nu poate fi null
-     * @return entitatea ștearsă sau null dacă nu există o entitate cu acest ID
-     * @throws IllegalArgumentException dacă id-ul este null.
+     * Removes an entity from the repository by its unique identifier.
+     *
+     * @param id the identifier of the entity to delete; must not be null
+     * @return the removed entity, or null if no entity with the given ID existed
+     * @throws IllegalArgumentException if the provided id is null
      */
     E delete(ID id);
 }

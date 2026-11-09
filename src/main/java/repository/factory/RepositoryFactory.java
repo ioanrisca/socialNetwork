@@ -15,18 +15,20 @@ import java.io.InputStream;
 import java.util.Properties;
 
 /**
- * fabrica un obiect de tip repository in functie de proprietatile primite
+ * Factory class responsible for creating repository instances based on configuration properties.
+ * Implements the Factory Method design pattern to decouple application logic from persistence mechanisms.
  */
 public class RepositoryFactory  {
     private final Properties properties;
     private final RepositoryType repositoryType;
 
     /**
-     * extrage proprietatiele din fisierul de configuratii si atribuie tipul repository ului
-     * @throws RepositoryFactoryException:  1. nu gasete fisierul de configuratii
-     *                                      2. nu este specificat tipul
-     *                                      3. sunt erori la citirea din fisierul de confuguratii
-     *                                      4. tipul este invalid
+     * Constructs a RepositoryFactory, loading configuration properties from the classpath.
+     * Initializes the repository persistence strategy using try-with-resources.
+     *
+     * @throws RepositoryFactoryException if the configuration file is missing,
+     *                                    an I/O error occurs, the repository type is missing,
+     *                                    or an unknown repository type is specified
      */
     public RepositoryFactory() {
         properties = new Properties();
@@ -51,11 +53,13 @@ public class RepositoryFactory  {
     }
 
     /**
-     * creeaza si returneaza un repo pentru utilizatori in funtie de proprietati
-     * @param validator pentru user
-     * @return repoul creat
-     * @throws RepositoryFactoryException 1. nu este specificata calea catre fisier
-     *                                      2. tipul repo ului nu este cunoscut
+     /**
+     * Creates and returns a User repository according to the configured persistence type.
+     *
+     * @param validator the validator to be used for User entities
+     * @return the instantiated Repository for User entities
+     * @throws RepositoryFactoryException if required properties (file path or database credentials)
+     *                                    are missing or if the repository type is unsupported
      */
     public Repository<String, User> createUserRepository(Validator <User> validator) {
         switch (this.repositoryType) {
@@ -87,11 +91,12 @@ public class RepositoryFactory  {
     }
 
     /**
-     * creeaza si returneaza un repo pentru prietenii in funtie de proprietati
-     * @param validator pentru friendship
-     * @return repoul creat
-     *@throws RepositoryFactoryException 1. nu este specificata calea catre fisier
-     *                                      2. tipul repo ului nu este cunoscut
+     * Creates and returns a Friendship repository according to the configured persistence type.
+     *
+     * @param validator the validator to be used for Friendship entities
+     * @return the instantiated Repository for Friendship entities
+     * @throws RepositoryFactoryException if required properties (file path or database credentials)
+     *                                    are missing or if the repository type is unsupported
      */
     public Repository<Integer, Friendship> createFriendshipRepository(Validator <Friendship> validator) {
         switch (this.repositoryType) {
@@ -108,7 +113,7 @@ public class RepositoryFactory  {
                 if(url == null || url.trim().isEmpty()) {
                     throw new RepositoryFactoryException("Empty repository.db.url!");
                 }
-                String username = properties.getProperty("repository.db.username");
+                String username = properties.getProperty("repository.db.user");
                 if(username == null || username.trim().isEmpty()) {
                     throw new RepositoryFactoryException("Empty repository.db.username!");
                 }
