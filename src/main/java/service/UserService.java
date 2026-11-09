@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
@@ -244,5 +245,15 @@ public class UserService {
         return StreamSupport.stream(userRepository.findAll().spliterator(), false)
                 .filter(UserCriteria::hasNoFriends)   //referința la metoda statică
                 .toList();
+    }
+
+    /**
+     * Filters the users in the repository based on a specified condition.
+     *
+     * @param filter a Predicate defining the filtering logic/condition that users must satisfy
+     * @return a List of User entities that match the given predicate
+     */
+    public List<User> filterUser(Predicate<User> filter) {
+        return userRepository.findAll(filter);
     }
 }

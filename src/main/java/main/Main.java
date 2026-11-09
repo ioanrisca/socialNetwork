@@ -17,10 +17,23 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.function.Predicate;
 
+/**
+ * The main entry point of the Social Network application.
+ * Responsible for bootstrapping the application, configuring validators,
+ * instantiating repositories via the factory, assembling services,
+ * and starting the user interface.
+ */
 public class Main {
+
+    /**
+     * The main method that configures and launches the application.
+     * It defines custom validation rules, initializes the repository layer,
+     * injects dependencies into the service layer, and delegates control to the UI.
+     *
+     * @param args command-line arguments (not used)
+     */
     public static void main(String[] args) {
         //filterPredicate();
-        //sortUsers();
 
         try{
             Validator<User> ubaseValidator = new UserValidator();
@@ -62,6 +75,11 @@ public class Main {
 
     }
 
+    /**
+     * A demonstration method used to test and showcase the dynamic filtering
+     * capabilities of the UserRepository using functional Predicates.
+     * It tests simple conditions, composite AND/OR conditions, and static method references.
+     */
     private static void filterPredicate(){
         RepositoryFactory factory = new RepositoryFactory();
         Repository<String, User> userRepo = factory.createUserRepository(new UserValidator());
@@ -87,12 +105,4 @@ public class Main {
         System.out.println();
     }
 
-    private static void sortUsers(){
-        RepositoryFactory factory = new RepositoryFactory();
-        Repository<String, User> userRepo = factory.createUserRepository(new UserValidator());
-        Repository<Integer, Friendship> friendshipRepo = factory.createFriendshipRepository(new FriendshipValidator());
-        UserService userService = new UserService(userRepo, friendshipRepo);
-        userService.getAllUsers().forEach(System.out::println);
-        System.out.println();
-    }
 }
