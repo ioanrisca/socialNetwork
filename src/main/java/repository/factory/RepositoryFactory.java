@@ -12,7 +12,10 @@ import repository.file.UserFileRepository;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Properties;
+import java.util.function.Function;
 
 /**
  * Factory class responsible for creating repository instances based on configuration properties.
@@ -22,16 +25,19 @@ public class RepositoryFactory  {
     private final Properties properties;
     private final RepositoryType repositoryType;
 
+    private final Map<RepositoryType, Function<Validator<User>, Repository<String, User>>> userRepoMap;
+    private final Map<RepositoryType, Function<Validator<Friendship>, Repository<Integer, Friendship>>> friendshipRepoMap;
+
     /**
-     * Constructs a RepositoryFactory, loading configuration properties from the classpath.
-     * Initializes the repository persistence strategy using try-with-resources.
+     * Constructs a RepositoryFactory, reads the configuration file, and initializes strategy mappings.
      *
-     * @throws RepositoryFactoryException if the configuration file is missing,
-     *                                    an I/O error occurs, the repository type is missing,
-     *                                    or an unknown repository type is specified
+     * @throws RepositoryFactoryException if the configuration file is missing, cannot be read,
+     *                                    or defines an invalid or missing repository type
      */
     public RepositoryFactory() {
         properties = new Properties();
+        userRepoMap = new EnumMap<>(RepositoryType.class);
+        friendshipRepoMap = new EnumMap<>(RepositoryType.class);
 
         try(InputStream in = getClass().getResourceAsStream("/config.properties")) {
             if(in == null) {
@@ -45,6 +51,9 @@ public class RepositoryFactory  {
             }
 
             this.repositoryType = RepositoryType.valueOf(type.toUpperCase());
+
+            initializeUserRepoMap();
+            initializeFriendshipRepoMap();
         } catch (IOException e) {
             throw new RepositoryFactoryException("Error when reading config.properties!", e);
         } catch (IllegalArgumentException e) {
@@ -53,78 +62,75 @@ public class RepositoryFactory  {
     }
 
     /**
-     /**
-     * Creates and returns a User repository according to the configured persistence type.
-     *
-     * @param validator the validator to be used for User entities
-     * @return the instantiated Repository for User entities
-     * @throws RepositoryFactoryException if required properties (file path or database credentials)
-     *                                    are missing or if the repository type is unsupported
+     * Populates the strategy map with supplier functions for User repositories.
      */
-    public Repository<String, User> createUserRepository(Validator <User> validator) {
-        switch (this.repositoryType) {
-            case MEMORY:
-                return new InMemoryRepository<>(validator);
-            case FILE:
-                String filePath = properties.getProperty("repository.file.utilizatori");
-                if(filePath == null || filePath.trim().isEmpty()) {
-                    throw new RepositoryFactoryException("Empty repository.file.utilizatori!");
-                }
-                return new UserFileRepository(validator, filePath);
-            case DATABASE:
-                String url = properties.getProperty("repository.db.url");
-                if(url == null || url.trim().isEmpty()) {
-                    throw new RepositoryFactoryException("Empty repository.db.url!");
-                }
-                String username = properties.getProperty("repository.db.user");
-                if(username == null || username.trim().isEmpty()) {
-                    throw new RepositoryFactoryException("Empty repository.db.username!");
-                }
-                String password = properties.getProperty("repository.db.password");
-                if(password == null || password.trim().isEmpty()) {
-                    throw new RepositoryFactoryException("Empty repository.db.password!");
-                }
-                return new UserDbRepository(validator, url, username, password);
-            default:
-                throw new RepositoryFactoryException("Unknown repository type!");
-        }
+    private void initializeUserRepoMap() {
+        userRepoMap.put(RepositoryType.MEMORY, InMemoryRepository::new);
+
+        userRepoMap.put(RepositoryType.FILE, validator -> {
+            String filePath = properties.getProperty("repository.file.utilizatori");
+            if (filePath == null || filePath.trim().isEmpty()) throw new RepositoryFactoryException("Empty file path!");
+            return new UserFileRepository(validator, filePath);
+        });
+
+        userRepoMap.put(RepositoryType.DATABASE, validator -> {
+            String url = properties.getProperty("repository.db.url");
+            String username = properties.getProperty("repository.db.user");
+            String password = properties.getProperty("repository.db.password");
+            if (url == null || username == null || password == null) throw new RepositoryFactoryException("Missing DB properties!");
+            return new UserDbRepository(validator, url, username, password);
+        });
     }
 
     /**
-     * Creates and returns a Friendship repository according to the configured persistence type.
+     * Populates the strategy map with supplier functions for Friendship repositories.
+     */
+    private void initializeFriendshipRepoMap() {
+        friendshipRepoMap.put(RepositoryType.MEMORY, InMemoryRepository::new);
+
+        friendshipRepoMap.put(RepositoryType.FILE, validator -> {
+            String filePath = properties.getProperty("repository.file.prietenii");
+            if (filePath == null || filePath.trim().isEmpty()) throw new RepositoryFactoryException("Empty file path!");
+            return new FriendshipFileRepository(validator, filePath);
+        });
+
+        friendshipRepoMap.put(RepositoryType.DATABASE, validator -> {
+            String url = properties.getProperty("repository.db.url");
+            String username = properties.getProperty("repository.db.user");
+            String password = properties.getProperty("repository.db.password");
+            if (url == null || username == null || password == null) throw new RepositoryFactoryException("Missing DB properties!");
+            return new FriendshipDbRepository(validator, url, username, password);
+        });
+    }
+
+    /**
+     * Creates and returns a User repository based on the configured persistence strategy.
      *
-     * @param validator the validator to be used for Friendship entities
-     * @return the instantiated Repository for Friendship entities
-     * @throws RepositoryFactoryException if required properties (file path or database credentials)
-     *                                    are missing or if the repository type is unsupported
+     * @param validator the entity validator to be used by the repository
+     * @return the configured Repository instance for User entities
+     * @throws RepositoryFactoryException if the configured strategy is unsupported or missing
+     */
+    public Repository<String, User> createUserRepository(Validator <User> validator) {
+        Function<Validator<User>, Repository<String, User>> supplier = userRepoMap.get(this.repositoryType);
+        if (supplier == null) {
+            throw new RepositoryFactoryException("Unsupported repository type: " + this.repositoryType);
+        }
+        return supplier.apply(validator);
+    }
+
+    /**
+     * Creates and returns a Friendship repository based on the configured persistence strategy.
+     *
+     * @param validator the entity validator to be used by the repository
+     * @return the configured Repository instance for Friendship entities
+     * @throws RepositoryFactoryException if the configured strategy is unsupported or missing
      */
     public Repository<Integer, Friendship> createFriendshipRepository(Validator <Friendship> validator) {
-        switch (this.repositoryType) {
-            case MEMORY:
-                return new InMemoryRepository<>(validator);
-            case FILE:
-                String filePath = properties.getProperty("repository.file.prietenii");
-                if(filePath == null || filePath.trim().isEmpty()) {
-                    throw new RepositoryFactoryException("Empty repository.file.prietenii!");
-                }
-                return new FriendshipFileRepository(validator, filePath);
-            case DATABASE:
-                String url = properties.getProperty("repository.db.url");
-                if(url == null || url.trim().isEmpty()) {
-                    throw new RepositoryFactoryException("Empty repository.db.url!");
-                }
-                String username = properties.getProperty("repository.db.user");
-                if(username == null || username.trim().isEmpty()) {
-                    throw new RepositoryFactoryException("Empty repository.db.username!");
-                }
-                String password = properties.getProperty("repository.db.password");
-                if(password == null || password.trim().isEmpty()) {
-                    throw new RepositoryFactoryException("Empty repository.db.password!");
-                }
-                return new FriendshipDbRepository(validator, url, username, password);
-            default:
-                throw new RepositoryFactoryException("Unknown repository type!");
+        Function<Validator<Friendship>, Repository<Integer, Friendship>> supplier = friendshipRepoMap.get(this.repositoryType);
+        if (supplier == null) {
+            throw new RepositoryFactoryException("Unsupported repository type: " + this.repositoryType);
         }
+        return supplier.apply(validator);
     }
 
 }

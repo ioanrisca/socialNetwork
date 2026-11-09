@@ -96,8 +96,8 @@ public class Friendship extends Entity<Integer> {
     public String toString() {
         return "Prietenie{" +
                 "id: " + getId() +
-                "| idUser1: " + idUser1 +
-                "| idUser2: " + idUser2 +
+                "| User1: " + idUser1 +
+                "| User2: " + idUser2 +
                 "| dateFrom: " + dateFrom + "}";
     }
 }

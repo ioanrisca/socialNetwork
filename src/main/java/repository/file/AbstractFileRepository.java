@@ -7,7 +7,13 @@ import repository.InMemoryRepository;
 import repository.RepositoryException;
 
 import java.io.*;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.time.format.DateTimeParseException;
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 
 /**
  * Abstract repository that persists entities both in memory and in a text file.
@@ -59,24 +65,19 @@ public abstract class AbstractFileRepository<ID, E extends Entity<ID>> extends I
      * @throws RepositoryException if an I/O error occurs while reading the file
      */
     private void loadData() {
-        try (BufferedReader reader = new BufferedReader(new FileReader(fileName))) {
-            String line;
-            int lineNumber = 0;
-            while ((line = reader.readLine()) != null) {
-                lineNumber++;
-                if (line.isBlank()) {
-                    continue;
-                }
+        try (Stream<String> stream = Files.lines(Paths.get(fileName))) {
 
-                try {
+            stream.filter(line -> !line.isBlank()).forEach(line -> {
+                try{
                     E entity = extractEntity(line);
                     validator.validate(entity);
                     super.save(entity);
-                } catch (ValidationException | DateTimeParseException | IllegalArgumentException e) {
-                    System.out.println("In file: " + fileName + " Line: " + lineNumber + " is corrupted or invalid: " +
+                } catch (ValidationException | DateTimeParseException | IllegalArgumentException e){
+                    System.out.println("In file: " + fileName + " Line: " + line + " is corrupted or invalid: " +
                             e.getMessage());
                 }
-            }
+            });
+
         } catch (FileNotFoundException e) {
             System.out.println("The file " + fileName + " was not found. Empty repository");
         } catch (IOException e) {
@@ -90,11 +91,11 @@ public abstract class AbstractFileRepository<ID, E extends Entity<ID>> extends I
      * @throws RepositoryException if an I/O error occurs while writing to the file
      */
     private void writeToFile() {
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(fileName))) {
-            for (E entity : findAll()) {
-                writer.write(createEntityAsString(entity));
-                writer.newLine();
-            }
+        try  {
+            List<String> lines = StreamSupport.stream(findAll().spliterator(), false).
+                                    map(this::createEntityAsString).collect(Collectors.toList());
+            Files.write(Paths.get(fileName), lines);
+
         } catch (IOException e) {
             throw new RepositoryException("Fatal error when writing file " + fileName, e);
         }

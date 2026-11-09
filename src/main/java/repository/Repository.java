@@ -2,6 +2,11 @@ package repository;
 
 import domain.Entity;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Predicate;
+
 /**
  * CRUD repository interface for managing entities.
  *
@@ -54,4 +59,24 @@ public interface Repository<ID, E extends Entity<ID>> {
      * @throws IllegalArgumentException if the provided id is null
      */
     E delete(ID id);
+
+    /**
+     * Filters and returns all entities matching the specified predicate.
+     *
+     * @param filter the predicate used to evaluate entities; must not be null
+     * @return a List of entities that satisfy the predicate
+     * @throws NullPointerException if the filter is null
+     */
+    default List<E> findAll(Predicate<E> filter) {
+        if (filter == null) {
+            throw new IllegalArgumentException("Filter cannot be null!");
+        }
+        List<E> result = new ArrayList<>();
+        for (E entity : findAll()) {
+            if (filter.test(entity)) {
+                result.add(entity);
+            }
+        }
+        return result;
+    }
 }

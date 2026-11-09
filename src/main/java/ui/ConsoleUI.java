@@ -93,10 +93,9 @@ public class ConsoleUI {
 
     private void uiAddFriendship() {
         System.out.print("First username: ");
-        String username1 = scanner.nextLine();
+        String username1 = scanner.nextLine().trim();
         System.out.print("Second username: ");
-        String username2 = scanner.nextLine();
-        scanner.nextLine();
+        String username2 = scanner.nextLine().trim();
 
         friendshipService.addFriendship(username1, username2);
         System.out.println("Friendship added successfully!");
@@ -107,7 +106,6 @@ public class ConsoleUI {
         String username1 = scanner.nextLine();
         System.out.print("Second username: ");
         String username2 = scanner.nextLine();
-        scanner.nextLine();
 
         friendshipService.removeFriendship(username1, username2);
         System.out.println("Friendship removed successfully!");

@@ -7,7 +7,10 @@ import repository.Repository;
 import repository.RepositoryException;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
 
 /**
  * Service class responsible for handling business logic regarding User entities
@@ -34,14 +37,25 @@ public class UserService {
      * based on persisted friendships.
      */
     private void syncFriendships() {
-        for (Friendship f : friendshipRepository.findAll()) {
-            User u1 = userRepository.findOne(f.getIdUser1());
-            User u2 = userRepository.findOne(f.getIdUser2());
-            if (u1 != null && u2 != null) {
-                u1.addFriend(u2);
-                u2.addFriend(u1);
-            }
-        }
+        List <Integer> invalidFriendships = StreamSupport.stream(friendshipRepository.findAll().spliterator(), false)
+                        .filter(f -> userRepository.findOne(f.getIdUser1()) == null ||
+                                userRepository.findOne(f.getIdUser2()) == null)
+                                .map(Friendship::getId)
+                                        .toList();
+        invalidFriendships.forEach(invalidFriendship -> {
+            System.out.println("Friendship with id: " + invalidFriendship + "has one or both users nonexistent!");
+            friendshipRepository.delete(invalidFriendship);
+        });
+
+        StreamSupport.stream(friendshipRepository.findAll().spliterator(), false)
+                .forEach(f->{
+                    User u1 = userRepository.findOne(f.getIdUser1());
+                    User u2 = userRepository.findOne(f.getIdUser2());
+                    if (u1 != null && u2 != null) {
+                        u1.addFriend(u2);
+                        u2.addFriend(u1);
+                    }
+                });
     }
 
     /**
@@ -76,18 +90,14 @@ public class UserService {
     public User removeUser(String username) {
         User u = userRepository.findOne(username);
         if(u != null) {
-            List<Integer> friends = new ArrayList<>();
-            for(Friendship f : friendshipRepository.findAll()) {
-                if(f.getIdUser1().equals(username) ||  f.getIdUser2().equals(username)) {
-                    friends.add(f.getId());
-                }
-            }
+            List<Integer> friendships = StreamSupport.stream(friendshipRepository.findAll().spliterator(), false)
+                    .filter(f -> f.getIdUser1().equals(username) || f.getIdUser2().equals(username))
+                    .map(Friendship::getId)
+                    .toList();
 
-            for(Integer f : friends) {
-                removeFriendshipById(f);
-            }
-
+            friendships.forEach(this::removeFriendshipById);
             return userRepository.delete(username);
+
         } else {
             throw new ServiceException("User not found!");
         }
@@ -129,15 +139,13 @@ public class UserService {
      */
     public int getNumberOfGroups(){
         List<String> visited = new ArrayList<>();
-        int groups = 0;
 
-        for(User user : userRepository.findAll()) {
-            if(!visited.contains(user.getId())) {
-                groups++;
-                dfs(user, visited);
-            }
-        }
-        return groups;
+        return StreamSupport.stream(userRepository.findAll().spliterator(), false)
+                .filter(user -> !visited.contains(user.getId()))
+                .mapToInt(user -> {
+                    dfs(user, visited);
+                    return 1;
+                }).sum();
     }
 
     /**
@@ -148,11 +156,9 @@ public class UserService {
      */
     private void dfs(User user, List<String> visited) {
         visited.add(user.getId());
-        for(User f : user.getFriends()) {
-            if(!visited.contains(f.getId())) {
-                dfs(f, visited);
-            }
-        }
+
+        user.getFriends().stream().filter(f -> !visited.contains(f.getId()))
+                .forEach(f -> {dfs(f, visited);});
     }
 
     /**
@@ -163,22 +169,15 @@ public class UserService {
      */
     public List<String> getMostActiveGroup(){
         List<String> visited = new ArrayList<>();
-        List<String> group = new ArrayList<>();
-        int maxPath = 0;
-        for(User user : userRepository.findAll()) {
-            if(!visited.contains(user.getId())) {
-                List<String> curentGroup = new ArrayList<>();
-                dfsForGroup(user, visited, curentGroup);
 
-                int length = getMaxLength(curentGroup);
-
-                if(length > maxPath) {
-                    maxPath = length;
-                    group = curentGroup;
-                }
-            }
-        }
-        return group;
+        return StreamSupport.stream(userRepository.findAll().spliterator(), false)
+                .filter(user -> !visited.contains(user.getId()))
+                .map(user -> {
+                    List<String> curentGroup = new ArrayList<>();
+                    dfsForGroup(user, visited, curentGroup);
+                    return curentGroup;
+                }).max(Comparator.comparingInt(this::getMaxLength))
+                .orElse(new ArrayList<>());
     }
 
     /**
@@ -191,11 +190,10 @@ public class UserService {
     private void dfsForGroup(User user, List<String> visited, List<String> currentGroup) {
         visited.add(user.getId());
         currentGroup.add(user.getId());
-        for(User f : user.getFriends()) {
-            if(!visited.contains(f.getId())) {
-                dfsForGroup(f, visited, currentGroup);
-            }
-        }
+
+        user.getFriends().stream()
+                .filter(u -> !visited.contains(u.getId()))
+                .forEach(u -> {dfsForGroup(u, visited, currentGroup);});
     }
 
     /**
@@ -203,16 +201,9 @@ public class UserService {
      * Lansăm un DFS de căutare a drumului maxim din fiecare nod al comunității.
      */
     private int getMaxLength(List<String> curentGroup) {
-        int max = 0;
-        for(String i : curentGroup) {
-            User startNode = userRepository.findOne(i);
-            List<String> visited = new ArrayList<>();
-            int pathLength = dfsForLenght(startNode, visited);
-            if(pathLength > max) {
-                max = pathLength;
-            }
-        }
-        return max;
+        return curentGroup.stream().map(userRepository::findOne)
+                .mapToInt(startNode -> dfsForLenght(startNode, new ArrayList<>()))
+                .max().orElse(0);
     }
 
     /**
@@ -224,16 +215,25 @@ public class UserService {
      */
     private int dfsForLenght(User startNode, List<String> visited) {
         visited.add(startNode.getId());
-        int max = 0;
-        for(User f : startNode.getFriends()) {
-            if(!visited.contains(f.getId())) {
-                int depth = dfsForLenght(f, visited);
-                if(depth > max) {
-                    max = depth;
-                }
-            }
-        }
+
+        int max =  startNode.getFriends().stream()
+                .filter(user -> !visited.contains(user.getId()))
+                .mapToInt(user -> dfsForLenght(user, visited))
+                .max().orElse(0);
+
         visited.remove(startNode.getId());
         return max + 1;
     }
+
+    /**
+     * Retrieves a list of all users sorted alphabetically by their last name.
+     *
+     * @return a sorted List of User entities
+     */
+    public List<User> getAllUsersSorted() {
+        return StreamSupport.stream(userRepository.findAll().spliterator(), false)
+                .sorted(Comparator.comparing(User::getLastname).thenComparing(User::getFirstname))
+                .collect(Collectors.toList());
+    }
+
 }
