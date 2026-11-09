@@ -86,7 +86,7 @@ public class RepositoryFactory  {
      * Populates the strategy map with supplier functions for Friendship repositories.
      */
     private void initializeFriendshipRepoMap() {
-        friendshipRepoMap.put(RepositoryType.MEMORY, InMemoryRepository::new);
+        friendshipRepoMap.put(RepositoryType.MEMORY, InMemoryRepository::new);  //referinta la constructor
 
         friendshipRepoMap.put(RepositoryType.FILE, validator -> {
             String filePath = properties.getProperty("repository.file.prietenii");

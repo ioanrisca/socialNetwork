@@ -2,6 +2,7 @@ package service;
 
 import domain.Friendship;
 import domain.User;
+import domain.UserCriteria;
 import domain.validators.ValidationException;
 import repository.Repository;
 import repository.RepositoryException;
@@ -10,7 +11,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
@@ -42,10 +42,10 @@ public class UserService {
         List <Integer> invalidFriendships = StreamSupport.stream(friendshipRepository.findAll().spliterator(), false)
                         .filter(f -> userRepository.findOne(f.getIdUser1()) == null ||
                                 userRepository.findOne(f.getIdUser2()) == null)
-                                .map(Friendship::getId)
+                                .map(Friendship::getId)  //instanta a unui obiect oarecare
                                         .toList();
         invalidFriendships.forEach(invalidFriendship -> {
-            System.out.println("Friendship with id: " + invalidFriendship + "has one or both users nonexistent!");
+            System.out.println("Friendship with id: " + invalidFriendship + " has one or both users nonexistent!");
             friendshipRepository.delete(invalidFriendship);
         });
 
@@ -98,7 +98,7 @@ public class UserService {
                     .map(Friendship::getId)
                     .toList();
 
-            friendships.forEach(this::removeFriendshipById);
+            friendships.forEach(this::removeFriendshipById);  //instanta a unui obiect anume
             return userRepository.delete(username);
     }
 
@@ -234,4 +234,15 @@ public class UserService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Retrieves a list of users who currently have no friends.
+     * Demonstrates the use of a static method reference.
+     *
+     * @return a List of User entities with an empty friend list
+     */
+    public List<User> getLonelyUsers() {
+        return StreamSupport.stream(userRepository.findAll().spliterator(), false)
+                .filter(UserCriteria::hasNoFriends)   //referința la metoda statică
+                .toList();
+    }
 }

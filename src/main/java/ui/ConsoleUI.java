@@ -39,6 +39,7 @@ public class ConsoleUI {
                     case 7 -> uiPrintNumberOfCommunities();
                     case 8 -> uiPrintMostActiveCommunity();
                     case 9 -> uiPrintSortedUsers();
+                    case 10 -> uiLonelyUsers();
                     case 0 -> {
                         System.out.println("Exit...");
                         running = false;
@@ -65,6 +66,7 @@ public class ConsoleUI {
         System.out.println("7. Number of communities");
         System.out.println("8. Most active community");
         System.out.println("9. Sorted users(by username)");
+        System.out.println("10. Users with no friends");
         System.out.println("0. Exit");
     }
 
@@ -134,5 +136,10 @@ public class ConsoleUI {
         userService.getAllUsersSorted(Comparator.comparing(User::getUsername)
                 .thenComparing(User::getFirstname))
                 .forEach(System.out::println);
+    }
+
+    private void uiLonelyUsers() {
+        System.out.println("Lonely users: ");
+        userService.getLonelyUsers().forEach(System.out::println);
     }
 }
