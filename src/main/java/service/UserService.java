@@ -9,6 +9,8 @@ import repository.RepositoryException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
@@ -49,12 +51,13 @@ public class UserService {
 
         StreamSupport.stream(friendshipRepository.findAll().spliterator(), false)
                 .forEach(f->{
-                    User u1 = userRepository.findOne(f.getIdUser1());
-                    User u2 = userRepository.findOne(f.getIdUser2());
-                    if (u1 != null && u2 != null) {
+                    Optional<User> optU1 = Optional.ofNullable(userRepository.findOne(f.getIdUser1()));
+                    Optional<User> optU2 = Optional.ofNullable(userRepository.findOne(f.getIdUser2()));
+
+                    optU1.ifPresent(u1->optU2.ifPresent(u2 -> {
                         u1.addFriend(u2);
                         u2.addFriend(u1);
-                    }
+                    }));
                 });
     }
 
@@ -88,8 +91,8 @@ public class UserService {
      * @throws ServiceException if no user with the specified username is found
      */
     public User removeUser(String username) {
-        User u = userRepository.findOne(username);
-        if(u != null) {
+        User u = Optional.ofNullable(userRepository.findOne(username))
+                .orElseThrow(() -> new ServiceException("User not found!"));
             List<Integer> friendships = StreamSupport.stream(friendshipRepository.findAll().spliterator(), false)
                     .filter(f -> f.getIdUser1().equals(username) || f.getIdUser2().equals(username))
                     .map(Friendship::getId)
@@ -97,10 +100,6 @@ public class UserService {
 
             friendships.forEach(this::removeFriendshipById);
             return userRepository.delete(username);
-
-        } else {
-            throw new ServiceException("User not found!");
-        }
     }
 
     /**
@@ -109,18 +108,17 @@ public class UserService {
      * @param id the unique identifier of the friendship to delete
      */
     private void removeFriendshipById(Integer id){
-        Friendship friendship = friendshipRepository.findOne(id);
-        if(friendship != null){
-            User u1 = userRepository.findOne(friendship.getIdUser1());
-            User u2 = userRepository.findOne(friendship.getIdUser2());
-
-            if(u1 !=  null && u2 != null) {
-                u1.removeFriend(u2);
-                u2.removeFriend(u1);
-            }
+        Optional.ofNullable(friendshipRepository.findOne(id))
+                .ifPresent(friendship -> {
+                    Optional<User> optU1 = Optional.ofNullable(userRepository.findOne(friendship.getIdUser1()));
+                    Optional<User> optU2 = Optional.ofNullable(userRepository.findOne(friendship.getIdUser2()));
+                    optU1.ifPresent(u1 -> optU2.ifPresent(u2 -> {
+                        u1.removeFriend(u2);
+                        u2.removeFriend(u1);
+                    }));
+                });
             friendshipRepository.delete(id);
         }
-    }
 
     /**
      * Retrieves all users currently registered in the network.
@@ -230,9 +228,9 @@ public class UserService {
      *
      * @return a sorted List of User entities
      */
-    public List<User> getAllUsersSorted() {
+    public List<User> getAllUsersSorted(Comparator<User> filter) {
         return StreamSupport.stream(userRepository.findAll().spliterator(), false)
-                .sorted(Comparator.comparing(User::getLastname).thenComparing(User::getFirstname))
+                .sorted(filter)
                 .collect(Collectors.toList());
     }
 

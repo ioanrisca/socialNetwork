@@ -4,6 +4,7 @@ import domain.User;
 import service.FriendshipService;
 import service.UserService;
 
+import java.util.Comparator;
 import java.util.InputMismatchException;
 import java.util.Scanner;
 
@@ -37,6 +38,7 @@ public class ConsoleUI {
                     case 6 -> uiPrintFriendships();
                     case 7 -> uiPrintNumberOfCommunities();
                     case 8 -> uiPrintMostActiveCommunity();
+                    case 9 -> uiPrintSortedUsers();
                     case 0 -> {
                         System.out.println("Exit...");
                         running = false;
@@ -62,6 +64,7 @@ public class ConsoleUI {
         System.out.println("6. Print friendships");
         System.out.println("7. Number of communities");
         System.out.println("8. Most active community");
+        System.out.println("9. Sorted users(by username)");
         System.out.println("0. Exit");
     }
 
@@ -124,5 +127,12 @@ public class ConsoleUI {
     private void uiPrintMostActiveCommunity() {
         System.out.println("Users from the most active community: ");
         System.out.println(userService.getMostActiveGroup());
+    }
+
+    private void uiPrintSortedUsers() {
+        System.out.println("Users sorted by username: ");
+        userService.getAllUsersSorted(Comparator.comparing(User::getUsername)
+                .thenComparing(User::getFirstname))
+                .forEach(System.out::println);
     }
 }
