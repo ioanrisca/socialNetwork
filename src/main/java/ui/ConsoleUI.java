@@ -66,8 +66,10 @@ public class ConsoleUI {
             } catch (InputMismatchException e) {
                 System.out.println("Error: Type an integer!");
                 scanner.nextLine();
-            } catch (Exception e) {
-                System.out.println("Error: " + e.getMessage());
+            } catch (service.ServiceException se) {
+                System.out.println("Error:  " + se.getMessage());
+            } catch (IllegalArgumentException iae) {
+                System.out.println("Internal Error (Invalid Argument): " + iae.getMessage());
             }
         }
     }

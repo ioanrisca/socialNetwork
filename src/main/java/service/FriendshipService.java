@@ -3,6 +3,7 @@ package service;
 import domain.Friendship;
 import domain.User;
 import repository.Repository;
+import repository.RepositoryException;
 
 import java.util.stream.StreamSupport;
 
@@ -61,16 +62,20 @@ public class FriendshipService {
      * @param id the unique identifier of the friendship to delete
      */
     private void removeFriendshipById(Integer id){
-        Friendship friendship = friendshipRepository.findOne(id);
-        if(friendship != null){
-            User u1 = userRepository.findOne(friendship.getIdUser1());
-            User u2 = userRepository.findOne(friendship.getIdUser2());
+        try {
+            Friendship friendship = friendshipRepository.findOne(id);
+            if (friendship != null) {
+                User u1 = userRepository.findOne(friendship.getIdUser1());
+                User u2 = userRepository.findOne(friendship.getIdUser2());
 
-            if(u1 !=  null && u2 != null) {
-                u1.removeFriend(u2);
-                u2.removeFriend(u1);
+                if (u1 != null && u2 != null) {
+                    u1.removeFriend(u2);
+                    u2.removeFriend(u1);
+                }
+                friendshipRepository.delete(id);
             }
-            friendshipRepository.delete(id);
+        } catch (RepositoryException e) {
+            throw new ServiceException(e.getMessage());
         }
     }
 
@@ -112,7 +117,11 @@ public class FriendshipService {
      * @return an Iterable collection of all Friendship entities
      */
     public Iterable<Friendship> getAllFriendships(){
-        return friendshipRepository.findAll();
+        try {
+            return friendshipRepository.findAll();
+        } catch (RepositoryException e) {
+            throw new ServiceException(e.getMessage());
+        }
     }
 
     /**

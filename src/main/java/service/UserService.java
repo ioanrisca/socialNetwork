@@ -93,16 +93,20 @@ public class UserService {
      * @throws ServiceException if no user with the specified username is found
      */
     public User removeUser(String username) {
-        User user = StreamSupport.stream(userRepository.findAll().spliterator(),false)
-                .filter(u->u.getUsername().equals(username))
-                .findFirst().orElseThrow(() -> new  ServiceException("User with this username does not exists!"));
-        List<Integer> friendships = StreamSupport.stream(friendshipRepository.findAll().spliterator(), false)
+        try {
+            User user = StreamSupport.stream(userRepository.findAll().spliterator(), false)
+                    .filter(u -> u.getUsername().equals(username))
+                    .findFirst().orElseThrow(() -> new ServiceException("User with this username does not exists!"));
+            List<Integer> friendships = StreamSupport.stream(friendshipRepository.findAll().spliterator(), false)
                     .filter(f -> f.getIdUser1().equals(user.getId()) || f.getIdUser2().equals(user.getId()))
                     .map(Friendship::getId)
                     .toList();
 
             friendships.forEach(this::removeFriendshipById);  //instanta a unui obiect anume
             return userRepository.delete(user.getId());
+        } catch (RepositoryException | ValidationException e){
+            throw new ServiceException(e.getMessage());
+        }
     }
 
     /**
@@ -129,7 +133,11 @@ public class UserService {
      * @return an Iterable collection of all User entities
      */
     public Iterable<User> getAllUsers(){
-        return userRepository.findAll();
+        try {
+            return userRepository.findAll();
+        } catch (RepositoryException e) {
+            throw new ServiceException(e.getMessage());
+        }
     }
 
     /**

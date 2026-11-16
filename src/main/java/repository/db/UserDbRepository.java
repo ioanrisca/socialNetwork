@@ -3,6 +3,12 @@ package repository.db;
 import domain.User;
 import domain.validators.Validator;
 import repository.Repository;
+import repository.RepositoryException;
+import repository.factory.RepositoryFactoryException;
+
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Repository implementation for managing User persistence in a relational database.
@@ -11,7 +17,7 @@ import repository.Repository;
 public class UserDbRepository implements Repository<Integer, User> {
     private final Validator<User> validator;
     private final String url;
-    private final String user;
+    private final String username;
     private final String password;
 
     /**
@@ -25,7 +31,7 @@ public class UserDbRepository implements Repository<Integer, User> {
     public UserDbRepository(Validator<User> validator, String url, String user, String password) {
         this.validator = validator;
         this.url = url;
-        this.user = user;
+        this.username = user;
         this.password = password;
     }
 
@@ -38,7 +44,27 @@ public class UserDbRepository implements Repository<Integer, User> {
      */
     @Override
     public User findOne(Integer id) {
-        throw new UnsupportedOperationException("JDBC implementation is required for Lab 4.");
+        if (id == null) throw new IllegalArgumentException("ID cannot be null");
+
+        String sql = "SELECT * FROM users WHERE id = ?";
+        try (Connection connection = DriverManager.getConnection(url, username, password);
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, id);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (resultSet.next()) {
+                    String username = resultSet.getString("username");
+                    String firstName = resultSet.getString("first_name");
+                    String lastName = resultSet.getString("last_name");
+                    User user = new User(username, firstName, lastName);
+                    user.setId(resultSet.getInt("id"));
+                    return user;
+                }
+            }
+        } catch (SQLException e) {
+            throw new RepositoryException("Error while fetching user with id: " + id, e);
+        }
+        return null;
     }
 
     /**
@@ -49,7 +75,24 @@ public class UserDbRepository implements Repository<Integer, User> {
      */
     @Override
     public Iterable<User> findAll() {
-        throw new UnsupportedOperationException("JDBC implementation is required for Lab 4.");
+        List<User> users = new ArrayList<>();
+        String sql = "SELECT * FROM users";
+        try (Connection connection = DriverManager.getConnection(url, username, password);
+             PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet resultSet = statement.executeQuery()) {
+
+            while (resultSet.next()) {
+                String username = resultSet.getString("username");
+                String firstName = resultSet.getString("first_name");
+                String lastName = resultSet.getString("last_name");
+                User user = new User(username, firstName, lastName);
+                user.setId(resultSet.getInt("id"));
+                users.add(user);
+            }
+        } catch (SQLException e) {
+            throw new RepositoryException("Error while reading users", e);
+        }
+        return users;
     }
 
     /**
@@ -61,7 +104,30 @@ public class UserDbRepository implements Repository<Integer, User> {
      */
     @Override
     public User save(User entity) {
-        throw new UnsupportedOperationException("JDBC implementation is required for Lab 4.");
+        if (entity == null) throw new IllegalArgumentException("Entity cannot be null");
+        validator.validate(entity);
+
+        String sql = "INSERT INTO users (username, first_name, last_name) VALUES (?, ?, ?)";
+        try (Connection connection = DriverManager.getConnection(url, username, password);
+             PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+
+            statement.setString(1, entity.getUsername());
+            statement.setString(2, entity.getFirstname());
+            statement.setString(3, entity.getLastname());
+
+            int affectedRows = statement.executeUpdate();
+            if (affectedRows > 0) {
+                try (ResultSet generatedKeys = statement.getGeneratedKeys()) {
+                    if (generatedKeys.next()) {
+                        entity.setId(generatedKeys.getInt(1));
+                    }
+                }
+                return null;
+            }
+        } catch (SQLException e) {
+            throw new RepositoryException("Error while saving the user", e);
+        }
+        return entity;
     }
 
     /**
@@ -73,7 +139,21 @@ public class UserDbRepository implements Repository<Integer, User> {
      */
     @Override
     public User delete(Integer id) {
-        throw new UnsupportedOperationException("JDBC implementation is required for Lab 4.");
+        if (id == null) throw new IllegalArgumentException("ID cannot be null");
+
+        User userToDelete = findOne(id);
+        if (userToDelete == null) return null;
+
+        String sql = "DELETE FROM users WHERE id = ?";
+        try (Connection connection = DriverManager.getConnection(url, username, password);
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setInt(1, id);
+            statement.executeUpdate();
+            return userToDelete;
+        } catch (SQLException e) {
+            throw new RepositoryException("Error while deleting the user from the database", e);
+        }
     }
 
     /**
@@ -81,10 +161,28 @@ public class UserDbRepository implements Repository<Integer, User> {
      *
      * @param entity the User entity containing updated data; must not be null
      * @return null if the user was updated successfully, or the entity if it does not exist
-     * @throws UnsupportedOperationException until JDBC implementation is added
      */
     @Override
     public User update(User entity) {
-        throw new UnsupportedOperationException("JDBC implementation is required for Lab 4.");
+        if (entity == null) throw new IllegalArgumentException("Entity cannot be null");
+        validator.validate(entity);
+
+        String sql = "UPDATE users SET username = ?, first_name = ?, last_name = ? WHERE id = ?";
+        try (Connection connection = DriverManager.getConnection(url, username, password);
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setString(1, entity.getUsername());
+            statement.setString(2, entity.getFirstname());
+            statement.setString(3, entity.getLastname());
+            statement.setInt(4, entity.getId());
+
+            int affectedRows = statement.executeUpdate();
+            if (affectedRows == 0) {
+                return entity;
+            }
+            return null;
+        } catch (SQLException e) {
+            throw new RepositoryException("Error while updating the user", e);
+        }
     }
 }
