@@ -1,21 +1,23 @@
 package domain.validators;
 
 /**
- * Excepție personalizată pentru erorile de validare ale entităților.
+ * Custom runtime exception thrown when an entity fails domain validation rules.
  */
 public class ValidationException extends RuntimeException {
     /**
+     * Constructs a new {@code ValidationException} with the specified detail message.
      *
-     * @param message - descrierea erorii de valiadre
+     * @param message the detailed description of the validation failure
      */
     public ValidationException(String message) {
         super(message);
     }
 
     /**
+     * Constructs a new {@code ValidationException} with the specified detail message and cause.
      *
-     * @param message - descrierea erorii de validare
-     * @param cause -exceptia care a cauzat aruncarea noii exceptii
+     * @param message the detailed description of the validation failure
+     * @param cause   the underlying cause that triggered this exception
      */
     public ValidationException(String message, Throwable cause) {
         super(message, cause);

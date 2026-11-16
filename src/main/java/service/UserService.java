@@ -20,7 +20,7 @@ import java.util.stream.StreamSupport;
  * and graph analysis of community networks.
  */
 public class UserService {
-    private final Repository<String, User> userRepository;
+    private final Repository<Integer, User> userRepository;
     private final Repository<Integer, Friendship> friendshipRepository;
 
     /**
@@ -29,7 +29,7 @@ public class UserService {
      * @param userRepository       the repository for managing User entities
      * @param friendshipRepository the repository for managing Friendship entities
      */
-    public UserService(Repository<String, User> userRepository, Repository<Integer, Friendship> friendshipRepository) {
+    public UserService(Repository<Integer, User> userRepository, Repository<Integer, Friendship> friendshipRepository) {
         this.userRepository = userRepository;
         this.friendshipRepository = friendshipRepository;
         syncFriendships();
@@ -43,8 +43,8 @@ public class UserService {
         List <Integer> invalidFriendships = StreamSupport.stream(friendshipRepository.findAll().spliterator(), false)
                         .filter(f -> userRepository.findOne(f.getIdUser1()) == null ||
                                 userRepository.findOne(f.getIdUser2()) == null)
-                                .map(Friendship::getId)  //instanta a unui obiect oarecare
-                                        .toList();
+                                .map(Friendship::getId)
+                                .toList();
         invalidFriendships.forEach(invalidFriendship -> {
             System.out.println("Friendship with id: " + invalidFriendship + " has one or both users nonexistent!");
             friendshipRepository.delete(invalidFriendship);
@@ -72,6 +72,13 @@ public class UserService {
      *                          or if validation fails
      */
     public void addUser(String username, String firstName, String lastName) {
+        boolean userExists = StreamSupport.stream(userRepository.findAll().spliterator(), false)
+                .anyMatch(u -> u.getUsername().equals(username));
+
+        if (userExists) {
+            throw new ServiceException("User with this username already exists!");
+        }
+
         User user = new User(username, firstName, lastName);
         try{
             if(userRepository.save(user) != null ){
@@ -92,15 +99,16 @@ public class UserService {
      * @throws ServiceException if no user with the specified username is found
      */
     public User removeUser(String username) {
-        User u = Optional.ofNullable(userRepository.findOne(username))
-                .orElseThrow(() -> new ServiceException("User not found!"));
-            List<Integer> friendships = StreamSupport.stream(friendshipRepository.findAll().spliterator(), false)
-                    .filter(f -> f.getIdUser1().equals(username) || f.getIdUser2().equals(username))
+        User user = StreamSupport.stream(userRepository.findAll().spliterator(),false)
+                .filter(u->u.getUsername().equals(username))
+                .findFirst().orElseThrow(() -> new  ServiceException("User with this username does not exists!"));
+        List<Integer> friendships = StreamSupport.stream(friendshipRepository.findAll().spliterator(), false)
+                    .filter(f -> f.getIdUser1().equals(user.getId()) || f.getIdUser2().equals(user.getId()))
                     .map(Friendship::getId)
                     .toList();
 
             friendships.forEach(this::removeFriendshipById);  //instanta a unui obiect anume
-            return userRepository.delete(username);
+            return userRepository.delete(user.getId());
     }
 
     /**
@@ -137,7 +145,7 @@ public class UserService {
      * @return the number of connected components
      */
     public int getNumberOfGroups(){
-        List<String> visited = new ArrayList<>();
+        List<Integer> visited = new ArrayList<>();
 
         return StreamSupport.stream(userRepository.findAll().spliterator(), false)
                 .filter(user -> !visited.contains(user.getId()))
@@ -153,7 +161,7 @@ public class UserService {
      * @param user    the current node being visited
      * @param visited the list tracking visited user identifiers
      */
-    private void dfs(User user, List<String> visited) {
+    private void dfs(User user, List<Integer> visited) {
         visited.add(user.getId());
 
         user.getFriends().stream().filter(f -> !visited.contains(f.getId()))
@@ -166,13 +174,13 @@ public class UserService {
      *
      * @return a List containing the usernames of the members in the most active community
      */
-    public List<String> getMostActiveGroup(){
-        List<String> visited = new ArrayList<>();
+    public List<Integer> getMostActiveGroup(){
+        List<Integer> visited = new ArrayList<>();
 
         return StreamSupport.stream(userRepository.findAll().spliterator(), false)
                 .filter(user -> !visited.contains(user.getId()))
                 .map(user -> {
-                    List<String> curentGroup = new ArrayList<>();
+                    List<Integer> curentGroup = new ArrayList<>();
                     dfsForGroup(user, visited, curentGroup);
                     return curentGroup;
                 }).max(Comparator.comparingInt(this::getMaxLength))
@@ -186,7 +194,7 @@ public class UserService {
      * @param visited      the list of globally visited nodes
      * @param currentGroup the list accumulating all members of the current component
      */
-    private void dfsForGroup(User user, List<String> visited, List<String> currentGroup) {
+    private void dfsForGroup(User user, List<Integer> visited, List<Integer> currentGroup) {
         visited.add(user.getId());
         currentGroup.add(user.getId());
 
@@ -199,7 +207,7 @@ public class UserService {
      * Calculează cel mai lung drum simplu dintr-o anumită comunitate.
      * Lansăm un DFS de căutare a drumului maxim din fiecare nod al comunității.
      */
-    private int getMaxLength(List<String> curentGroup) {
+    private int getMaxLength(List<Integer> curentGroup) {
         return curentGroup.stream().map(userRepository::findOne)
                 .mapToInt(startNode -> dfsForLenght(startNode, new ArrayList<>()))
                 .max().orElse(0);
@@ -212,7 +220,7 @@ public class UserService {
      * @param visited   the path stack tracking visited nodes to avoid cycles
      * @return the maximum depth reachable from this node
      */
-    private int dfsForLenght(User startNode, List<String> visited) {
+    private int dfsForLenght(User startNode, List<Integer> visited) {
         visited.add(startNode.getId());
 
         int max =  startNode.getFriends().stream()

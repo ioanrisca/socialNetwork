@@ -3,12 +3,18 @@ package domain.validators;
 import domain.User;
 
 /**
- * Validator specific pentru entitatea Utilizator.
+ * Validator implementation responsible for checking the integrity and validity of {@link User} entities.
+ * Ensures required user fields adhere to domain constraints before persistence.
  */
 public class UserValidator implements Validator<User> {
+
     /**
+     * Validates a {@link User} entity against established business rules.
+     * Accumulates all validation errors and throws an exception if any rule is violated.
      *
-     * @param entity entitatea de validat
+     * @param entity the {@link User} entity to be validated
+     * @throws ValidationException if {@code entity} is null, if the username is blank,
+     *                             or if the first/last name does not start with an uppercase letter
      */
     @Override
     public void validate(User entity) {
@@ -35,10 +41,11 @@ public class UserValidator implements Validator<User> {
     }
 
     /**
+     * Checks whether a name attribute fails the validation criteria.
+     * A name is considered invalid if it is {@code null} or does not begin with an uppercase letter.
      *
-     * @param name stringul ce va fi validat
-     * @return true daca stringul e valid
-     *          false altfel
+     * @param name the name string to evaluate
+     * @return {@code true} if the name is invalid, {@code false} if it begins with an uppercase letter
      */
     private boolean isNameValid(String name){
         return name == null || !Character.isUpperCase(name.charAt(0));

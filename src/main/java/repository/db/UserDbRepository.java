@@ -8,7 +8,7 @@ import repository.Repository;
  * Repository implementation for managing User persistence in a relational database.
  * Skeletons are prepared for future JDBC integration.
  */
-public class UserDbRepository implements Repository<String, User> {
+public class UserDbRepository implements Repository<Integer, User> {
     private final Validator<User> validator;
     private final String url;
     private final String user;
@@ -32,12 +32,12 @@ public class UserDbRepository implements Repository<String, User> {
     /**
      * Finds and returns a User entity by their username.
      *
-     * @param username the username of the user to find; must not be null
-     * @return the User entity with the specified username, or null if not found
+     * @param id the id of the user to find; must not be null
+     * @return the User entity with the specified id, or null if not found
      * @throws UnsupportedOperationException until JDBC implementation is added
      */
     @Override
-    public User findOne(String username) {
+    public User findOne(Integer id) {
         throw new UnsupportedOperationException("JDBC implementation is required for Lab 4.");
     }
 
@@ -67,12 +67,12 @@ public class UserDbRepository implements Repository<String, User> {
     /**
      * Deletes a User entity from the database by their username.
      *
-     * @param username the username of the user to be removed; must not be null
-     * @return the deleted User entity, or null if no user with that username existed
+     * @param id the id of the user to be removed; must not be null
+     * @return the deleted User entity, or null if no user with that id existed
      * @throws UnsupportedOperationException until JDBC implementation is added
      */
     @Override
-    public User delete(String username) {
+    public User delete(Integer id) {
         throw new UnsupportedOperationException("JDBC implementation is required for Lab 4.");
     }
 

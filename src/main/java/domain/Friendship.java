@@ -9,14 +9,14 @@ import java.time.LocalDateTime;
 public class Friendship extends Entity<Integer> {
 
     /**
-     * The identifier of the first user in the friendship (lexicographically smaller).
+     * The identifier of the first user in the friendship.
      */
-    private final String idUser1;
+    private final Integer idUser1;
 
     /**
-     * The identifier of the second user in the friendship (lexicographically greater).
+     * The identifier of the second user in the friendship.
      */
-    private final String idUser2;
+    private final Integer idUser2;
 
     /**
      * The date and time when the friendship was created.
@@ -30,7 +30,7 @@ public class Friendship extends Entity<Integer> {
      * @param idUser1 the identifier of the first user
      * @param idUser2 the identifier of the second user
      */
-    public Friendship(String idUser1, String idUser2) {
+    public Friendship(Integer idUser1, Integer idUser2) {
         if (idUser1.compareTo(idUser2) < 0) {
             this.idUser1 = idUser1;
             this.idUser2 = idUser2;
@@ -49,7 +49,7 @@ public class Friendship extends Entity<Integer> {
      * @param idUser2  the identifier of the second user
      * @param dateFrom the date and time when the friendship was created
      */
-    public Friendship(String idUser1, String idUser2, LocalDateTime dateFrom) {
+    public Friendship(Integer idUser1, Integer idUser2, LocalDateTime dateFrom) {
         if (idUser1.compareTo(idUser2) < 0) {
             this.idUser1 = idUser1;
             this.idUser2 = idUser2;
@@ -65,7 +65,7 @@ public class Friendship extends Entity<Integer> {
      *
      * @return the identifier of the first user
      */
-    public String getIdUser1() {
+    public Integer getIdUser1() {
         return idUser1;
     }
 
@@ -74,7 +74,7 @@ public class Friendship extends Entity<Integer> {
      *
      * @return the identifier of the second user
      */
-    public String getIdUser2() {
+    public Integer getIdUser2() {
         return idUser2;
     }
 

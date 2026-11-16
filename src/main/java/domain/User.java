@@ -5,9 +5,14 @@ import java.util.List;
 
 /**
  * Represents a user within the social network.
- * Extends the abstract Entity class using a String (username) as its identifier.
+ * Extends the abstract Entity class using an Integer as its identifier.
  */
-public class User extends Entity<String> {
+public class User extends Entity<Integer> {
+
+    /**
+     * The username of the user
+     */
+    private String username;
 
     /**
      * The first name of the user.
@@ -27,12 +32,13 @@ public class User extends Entity<String> {
     /**
      * Constructs a new User with the specified username, first name, and last name.
      *
-     * @param username  the unique username used as the identifier
+     *
+     * @param username  the unique username (now a regular field, not the ID)
      * @param firstname the first name of the user
      * @param lastname  the last name of the user
      */
     public User(String username, String firstname, String lastname) {
-        this.setId(username);
+        this.username = username;
         this.firstname = firstname;
         this.lastname = lastname;
         this.friends = new ArrayList<>();
@@ -44,16 +50,16 @@ public class User extends Entity<String> {
      * @return the unique username
      */
     public String getUsername() {
-        return this.getId();
+        return this.username;
     }
 
     /**
      * Sets the username of the user.
      *
-     * @param username the new username to set as identifier
+     * @param username the new username to set
      */
     public void setUsername(String username) {
-        this.setId(username);
+        this.username = username;
     }
 
     /**
@@ -128,7 +134,7 @@ public class User extends Entity<String> {
     @Override
     public String toString() {
         return "Utilizator{" +
-                "username: " + getId() +
+                "username: " + username +
                 "| firstname: " + firstname +
                 "| lastname: " + lastname + "}";
     }

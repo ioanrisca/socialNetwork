@@ -90,7 +90,7 @@ public abstract class AbstractFileRepository<ID, E extends Entity<ID>> extends I
      *
      * @throws RepositoryException if an I/O error occurs while writing to the file
      */
-    private void writeToFile() {
+    protected void writeToFile() {
         try  {
             List<String> lines = StreamSupport.stream(findAll().spliterator(), false).
                                     map(this::createEntityAsString).collect(Collectors.toList());

@@ -60,7 +60,7 @@ public class Main {
             Validator<Friendship> friendshipValidator = fbaseValidator.andThen(fcustomRule);
 
             RepositoryFactory factory = new RepositoryFactory();
-            Repository<String, User> userRepo = factory.createUserRepository(userValidator);
+            Repository<Integer, User> userRepo = factory.createUserRepository(userValidator);
             Repository<Integer, Friendship> friendshipRepo = factory.createFriendshipRepository(friendshipValidator);
 
             UserService userService = new UserService(userRepo, friendshipRepo);
@@ -82,7 +82,7 @@ public class Main {
      */
     private static void filterPredicate(){
         RepositoryFactory factory = new RepositoryFactory();
-        Repository<String, User> userRepo = factory.createUserRepository(new UserValidator());
+        Repository<Integer, User> userRepo = factory.createUserRepository(new UserValidator());
         Repository<Integer, Friendship> friendshipRepo = factory.createFriendshipRepository(new FriendshipValidator());
         UserService userService = new UserService(userRepo, friendshipRepo);
         Predicate<User> Denis = UserCriteria.byFirstName("Denis");

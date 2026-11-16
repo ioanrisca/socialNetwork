@@ -4,11 +4,13 @@ import domain.Friendship;
 import domain.User;
 import repository.Repository;
 
+import java.util.stream.StreamSupport;
+
 /**
  * Service class that handles business logic and interactions regarding Friendship relationships.
  */
 public class FriendshipService {
-    private final Repository<String, User> userRepository;
+    private final Repository<Integer, User> userRepository;
     private final Repository<Integer, Friendship> friendshipRepository;
 
     /**
@@ -17,7 +19,7 @@ public class FriendshipService {
      * @param userRepository       the repository handling User persistence
      * @param friendshipRepository the repository handling Friendship persistence
      */
-    public FriendshipService(Repository<String, User> userRepository, Repository<Integer, Friendship> friendshipRepository) {
+    public FriendshipService(Repository<Integer, User> userRepository, Repository<Integer, Friendship> friendshipRepository) {
         this.userRepository = userRepository;
         this.friendshipRepository = friendshipRepository;
     }
@@ -31,14 +33,16 @@ public class FriendshipService {
      * @throws ServiceException    if the friendship between these users already exists
      */
     public void addFriendship(String username1, String username2) {
-        User u1 = userRepository.findOne(username1);
-        User u2 = userRepository.findOne(username2);
 
-        if(u1 ==  null || u2 == null) {
-            throw new ServiceException("Both users must exist!");
-        }
+        User user1 = StreamSupport.stream(userRepository.findAll().spliterator(),false)
+                .filter(u->u.getUsername().equals(username1))
+                .findFirst().orElseThrow(() -> new  ServiceException("User with this username does not exists!"));
 
-        Friendship friendship = new Friendship(username1, username2);
+        User user2 = StreamSupport.stream(userRepository.findAll().spliterator(),false)
+                .filter(u->u.getUsername().equals(username2))
+                .findFirst().orElseThrow(() -> new  ServiceException("User with this username does not exists!"));
+
+        Friendship friendship = new Friendship(user1.getId(), user2.getId());
         for(Friendship f : friendshipRepository.findAll()) {
             if(f.getIdUser1().equals(friendship.getIdUser1()) && f.getIdUser2().equals(friendship.getIdUser2())) {
                 throw new ServiceException("Friendship already exists!");
@@ -47,8 +51,8 @@ public class FriendshipService {
         friendship.setId(getNewFriendshipId());
         friendshipRepository.save(friendship);
 
-        u1.addFriend(u2);
-        u2.addFriend(u1);
+        user1.addFriend(user2);
+        user2.addFriend(user1);
     }
 
     /**
@@ -78,7 +82,16 @@ public class FriendshipService {
      * @throws ServiceException if no active friendship is found between the given users
      */
     public void removeFriendship(String username1, String username2) {
-        Friendship dummy = new Friendship(username1, username2);
+
+        User user1 = StreamSupport.stream(userRepository.findAll().spliterator(),false)
+                .filter(u->u.getUsername().equals(username1))
+                .findFirst().orElseThrow(() -> new  ServiceException("User with this username does not exists!"));
+
+        User user2 = StreamSupport.stream(userRepository.findAll().spliterator(),false)
+                .filter(u->u.getUsername().equals(username2))
+                .findFirst().orElseThrow(() -> new  ServiceException("User with this username does not exists!"));
+
+        Friendship dummy = new Friendship(user1.getId(), user2.getId());
         Integer idToRemove = null;
         for(Friendship f : friendshipRepository.findAll()) {
             if(f.getIdUser1().equals(dummy.getIdUser1()) && f.getIdUser2().equals(dummy.getIdUser2())) {

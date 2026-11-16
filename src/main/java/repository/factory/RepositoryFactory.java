@@ -25,7 +25,7 @@ public class RepositoryFactory  {
     private final Properties properties;
     private final RepositoryType repositoryType;
 
-    private final Map<RepositoryType, Function<Validator<User>, Repository<String, User>>> userRepoMap;
+    private final Map<RepositoryType, Function<Validator<User>, Repository<Integer, User>>> userRepoMap;
     private final Map<RepositoryType, Function<Validator<Friendship>, Repository<Integer, Friendship>>> friendshipRepoMap;
 
     /**
@@ -110,8 +110,8 @@ public class RepositoryFactory  {
      * @return the configured Repository instance for User entities
      * @throws RepositoryFactoryException if the configured strategy is unsupported or missing
      */
-    public Repository<String, User> createUserRepository(Validator <User> validator) {
-        Function<Validator<User>, Repository<String, User>> supplier = userRepoMap.get(this.repositoryType);
+    public Repository<Integer, User> createUserRepository(Validator <User> validator) {
+        Function<Validator<User>, Repository<Integer, User>> supplier = userRepoMap.get(this.repositoryType);
         if (supplier == null) {
             throw new RepositoryFactoryException("Unsupported repository type: " + this.repositoryType);
         }

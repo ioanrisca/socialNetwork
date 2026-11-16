@@ -38,7 +38,9 @@ public class FriendshipFileRepository extends AbstractFileRepository<Integer, Fr
             throw new IllegalArgumentException("Incorrect number of fields: " + fields.length);
         }
         LocalDateTime dateFrom = LocalDateTime.parse(fields[3]);
-        Friendship friendship = new Friendship(fields[1], fields[2], dateFrom);
+        Integer id1 = Integer.parseInt(fields[1]);
+        Integer id2 = Integer.parseInt(fields[2]);
+        Friendship friendship = new Friendship(id1, id2, dateFrom);
         friendship.setId(Integer.parseInt(fields[0]));
         return friendship;
     }

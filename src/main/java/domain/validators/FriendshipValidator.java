@@ -3,12 +3,17 @@ package domain.validators;
 import domain.Friendship;
 
 /**
- * Validator specific pentru entitatea Prietenie.
+ * Validator implementation responsible for checking the integrity and validity of {@link Friendship} entities.
+ * Ensures relational identifiers are present and distinct before persistence.
  */
 public class FriendshipValidator implements Validator<Friendship> {
+
     /**
+     * Validates a {@link Friendship} entity against business constraints.
+     * Ensures neither participant identifier is null and that users cannot form a friendship with themselves.
      *
-     * @param entity entitatea de validat
+     * @param entity the {@link Friendship} entity to be validated
+     * @throws ValidationException if {@code entity} has null user identifiers or if both identifiers are identical
      */
     @Override
     public void validate(Friendship entity) {
