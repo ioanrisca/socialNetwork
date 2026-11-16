@@ -72,12 +72,6 @@ public class UserService {
      *                          or if validation fails
      */
     public void addUser(String username, String firstName, String lastName) {
-        boolean userExists = StreamSupport.stream(userRepository.findAll().spliterator(), false)
-                .anyMatch(u -> u.getUsername().equals(username));
-
-        if (userExists) {
-            throw new ServiceException("User with this username already exists!");
-        }
 
         User user = new User(username, firstName, lastName);
         try{

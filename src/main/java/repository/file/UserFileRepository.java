@@ -2,6 +2,7 @@ package repository.file;
 
 import domain.User;
 import domain.validators.Validator;
+import repository.RepositoryException;
 
 import java.util.stream.StreamSupport;
 
@@ -34,6 +35,14 @@ public class UserFileRepository extends AbstractFileRepository<Integer, User> {
      */
     @Override
     public User save(User entity) {
+
+        boolean usernameExists = StreamSupport.stream(super.findAll().spliterator(), false)
+                .anyMatch(u -> u.getUsername().equals(entity.getUsername()));
+
+        if (usernameExists) {
+            throw new RepositoryException("Un utilizator cu acest username există deja!");
+        }
+
         if (entity.getId() == null) {
             Integer nextId = StreamSupport.stream(super.findAll().spliterator(), false)
                     .map(User::getId)
@@ -64,6 +73,16 @@ public class UserFileRepository extends AbstractFileRepository<Integer, User> {
         if (fields.length != 4) {
             throw new IllegalArgumentException("Incorrect number of fields: " + fields.length);
         }
+
+        String username = fields[1];
+
+        boolean usernameExists = StreamSupport.stream(super.findAll().spliterator(), false)
+                .anyMatch(u -> u.getUsername().equals(username));
+
+        if (usernameExists) {
+            throw new IllegalArgumentException("Duplicated username: (" + username + ")");
+        }
+
         User user = new User(fields[1], fields[2], fields[3]);
         user.setId(Integer.parseInt(fields[0]));
         return user;
