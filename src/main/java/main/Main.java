@@ -62,9 +62,10 @@ public class Main {
             RepositoryFactory factory = new RepositoryFactory();
             Repository<Integer, User> userRepo = factory.createUserRepository(userValidator);
             Repository<Integer, Friendship> friendshipRepo = factory.createFriendshipRepository(friendshipValidator);
+            int pageSize = factory.getPageSize();
 
-            UserService userService = new UserService(userRepo, friendshipRepo);
-            FriendshipService friendshipService = new FriendshipService(userRepo, friendshipRepo);
+            UserService userService = new UserService(userRepo, friendshipRepo, pageSize);
+            FriendshipService friendshipService = new FriendshipService(userRepo, friendshipRepo,  pageSize);
 
             ConsoleUI ui = new ConsoleUI(userService, friendshipService);
             ui.start();
@@ -84,7 +85,7 @@ public class Main {
         RepositoryFactory factory = new RepositoryFactory();
         Repository<Integer, User> userRepo = factory.createUserRepository(new UserValidator());
         Repository<Integer, Friendship> friendshipRepo = factory.createFriendshipRepository(new FriendshipValidator());
-        UserService userService = new UserService(userRepo, friendshipRepo);
+        UserService userService = new UserService(userRepo, friendshipRepo, 5);
         Predicate<User> Denis = UserCriteria.byFirstName("Denis");
         List<User> gasiti = userRepo.findAll(Denis);
         gasiti.forEach(System.out::println);
@@ -100,9 +101,6 @@ public class Main {
         gasitior.forEach(System.out::println);
         System.out.println();
 
-        List<User> lonely = userRepo.findAll(UserCriteria::hasNoFriends);
-        lonely.forEach(System.out::println);
-        System.out.println();
     }
 
 }

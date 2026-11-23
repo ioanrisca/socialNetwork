@@ -133,4 +133,11 @@ public class RepositoryFactory  {
         return supplier.apply(validator);
     }
 
+    public int getPageSize() {
+        try {
+            return Integer.parseInt(properties.getProperty("repository.page.size", "3").trim());
+        } catch (NumberFormatException e) {
+            throw new RepositoryFactoryException("Invalid repository page size in config.properties!", e);
+        }
+    }
 }

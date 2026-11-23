@@ -35,10 +35,4 @@ public final class UserCriteria {
                 user.getUsername().startsWith(prefix);
     }
 
-    /**
-     * Method checking if the user has no friends.
-     */
-    public static boolean hasNoFriends(User user) {
-        return user.getFriends().isEmpty();
-    }
 }

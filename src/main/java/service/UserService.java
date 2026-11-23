@@ -4,13 +4,13 @@ import domain.Friendship;
 import domain.User;
 import domain.UserCriteria;
 import domain.validators.ValidationException;
+import repository.PagingRepository;
 import repository.Repository;
 import repository.RepositoryException;
+import util.Page;
+import util.Pageable;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
@@ -22,44 +22,19 @@ import java.util.stream.StreamSupport;
 public class UserService {
     private final Repository<Integer, User> userRepository;
     private final Repository<Integer, Friendship> friendshipRepository;
+    private final int pageSize;
 
     /**
      * Constructs a new UserService with the required repositories.
      *
      * @param userRepository       the repository for managing User entities
      * @param friendshipRepository the repository for managing Friendship entities
+     * @param pageSize             the default number of elements per page
      */
-    public UserService(Repository<Integer, User> userRepository, Repository<Integer, Friendship> friendshipRepository) {
+    public UserService(Repository<Integer, User> userRepository, Repository<Integer, Friendship> friendshipRepository, int pageSize) {
         this.userRepository = userRepository;
         this.friendshipRepository = friendshipRepository;
-        syncFriendships();
-    }
-
-    /**
-     * Reconstructs bidirectional object references in memory
-     * based on persisted friendships.
-     */
-    private void syncFriendships() {
-        List <Integer> invalidFriendships = StreamSupport.stream(friendshipRepository.findAll().spliterator(), false)
-                        .filter(f -> userRepository.findOne(f.getIdUser1()) == null ||
-                                userRepository.findOne(f.getIdUser2()) == null)
-                                .map(Friendship::getId)
-                                .toList();
-        invalidFriendships.forEach(invalidFriendship -> {
-            System.out.println("Friendship with id: " + invalidFriendship + " has one or both users nonexistent!");
-            friendshipRepository.delete(invalidFriendship);
-        });
-
-        StreamSupport.stream(friendshipRepository.findAll().spliterator(), false)
-                .forEach(f->{
-                    Optional<User> optU1 = Optional.ofNullable(userRepository.findOne(f.getIdUser1()));
-                    Optional<User> optU2 = Optional.ofNullable(userRepository.findOne(f.getIdUser2()));
-
-                    optU1.ifPresent(u1->optU2.ifPresent(u2 -> {
-                        u1.addFriend(u2);
-                        u2.addFriend(u1);
-                    }));
-                });
+        this.pageSize = pageSize;
     }
 
     /**
@@ -79,7 +54,7 @@ public class UserService {
                 throw new ServiceException("User with this username already exists!");
             }
 
-        } catch (RepositoryException | ValidationException e){
+        } catch (RepositoryException | ValidationException | IllegalArgumentException e){
             throw new ServiceException(e.getMessage());
         }
 
@@ -104,26 +79,17 @@ public class UserService {
 
             friendships.forEach(this::removeFriendshipById);  //instanta a unui obiect anume
             return userRepository.delete(user.getId());
-        } catch (RepositoryException | ValidationException e){
+        } catch (RepositoryException | ValidationException | IllegalArgumentException e){
             throw new ServiceException(e.getMessage());
         }
     }
 
     /**
-     * Removes a friendship by its unique identifier and detaches bidirectional references.
+     * Removes a friendship by its unique identifier.
      *
      * @param id the unique identifier of the friendship to delete
      */
     private void removeFriendshipById(Integer id){
-        Optional.ofNullable(friendshipRepository.findOne(id))
-                .ifPresent(friendship -> {
-                    Optional<User> optU1 = Optional.ofNullable(userRepository.findOne(friendship.getIdUser1()));
-                    Optional<User> optU2 = Optional.ofNullable(userRepository.findOne(friendship.getIdUser2()));
-                    optU1.ifPresent(u1 -> optU2.ifPresent(u2 -> {
-                        u1.removeFriend(u2);
-                        u2.removeFriend(u1);
-                    }));
-                });
             friendshipRepository.delete(id);
         }
 
@@ -141,96 +107,142 @@ public class UserService {
     }
 
     /**
+     * Builds an adjacency list representation of the social network graph
+     * directly from the user and friendship repositories.
+     *
+     * @return a map from each user ID to the list of their friends' IDs
+     */
+    private Map<Integer, List<Integer>> buildAdjacencyMap() {
+        Map<Integer, List<Integer>> adj = new HashMap<>();
+        for (User u : userRepository.findAll()) {
+            adj.put(u.getId(), new ArrayList<>());
+        }
+        for (Friendship f : friendshipRepository.findAll()) {
+            if (adj.containsKey(f.getIdUser1()) && adj.containsKey(f.getIdUser2())) {
+                adj.get(f.getIdUser1()).add(f.getIdUser2());
+                adj.get(f.getIdUser2()).add(f.getIdUser1());
+            }
+        }
+        return adj;
+    }
+
+    /**
      * Determines the total number of connected communities (connected components)
      * across the social network using Depth-First Search (DFS).
      *
      * @return the number of connected components
+     * @throws ServiceException if a repository error occurs
      */
     public int getNumberOfGroups(){
-        List<Integer> visited = new ArrayList<>();
+        try {
+            Map<Integer, List<Integer>> adj = buildAdjacencyMap();
+            Set<Integer> visited = new HashSet<>();
+            int groups = 0;
 
-        return StreamSupport.stream(userRepository.findAll().spliterator(), false)
-                .filter(user -> !visited.contains(user.getId()))
-                .mapToInt(user -> {
-                    dfs(user, visited);
-                    return 1;
-                }).sum();
+            for (Integer userId : adj.keySet()) {
+                if (!visited.contains(userId)) {
+                    dfs(userId, adj, visited);
+                    groups++;
+                }
+            }
+            return groups;
+        } catch (RepositoryException e) {
+            throw new ServiceException(e.getMessage());
+        }
     }
 
     /**
      * Recursively traverses reachable nodes using DFS to mark all connected users in a community.
      *
-     * @param user    the current node being visited
-     * @param visited the list tracking visited user identifiers
+     * @param userId  the ID of the current user node being visited
+     * @param adj     the adjacency map representing the social network graph
+     * @param visited the set tracking visited user identifiers
      */
-    private void dfs(User user, List<Integer> visited) {
-        visited.add(user.getId());
-
-        user.getFriends().stream().filter(f -> !visited.contains(f.getId()))
-                .forEach(f -> {dfs(f, visited);});
+    private void dfs(Integer userId, Map<Integer, List<Integer>> adj, Set<Integer> visited) {
+        visited.add(userId);
+        for (Integer friendId : adj.getOrDefault(userId, List.of())) {
+            if (!visited.contains(friendId)) {
+                dfs(friendId, adj, visited);
+            }
+        }
     }
 
     /**
+     /**
      * Identifies the most active community, defined as the connected component
      * containing the longest simple path.
      *
-     * @return a List containing the usernames of the members in the most active community
+     * @return a List containing the IDs of the members in the most active community
+     * @throws ServiceException if a repository error occurs
      */
-    public List<Integer> getMostActiveGroup(){
-        List<Integer> visited = new ArrayList<>();
+    public List<Integer> getMostActiveGroup() {
+        try {
+            Map<Integer, List<Integer>> adj = buildAdjacencyMap();
+            Set<Integer> visited = new HashSet<>();
 
-        return StreamSupport.stream(userRepository.findAll().spliterator(), false)
-                .filter(user -> !visited.contains(user.getId()))
-                .map(user -> {
-                    List<Integer> curentGroup = new ArrayList<>();
-                    dfsForGroup(user, visited, curentGroup);
-                    return curentGroup;
-                }).max(Comparator.comparingInt(this::getMaxLength))
-                .orElse(new ArrayList<>());
+            return adj.keySet().stream()
+                    .filter(id -> !visited.contains(id))
+                    .map(id -> {
+                        List<Integer> currentGroup = new ArrayList<>();
+                        dfsForGroup(id, adj, visited, currentGroup);
+                        return currentGroup;
+                    })
+                    .max(Comparator.comparingInt(group -> getMaxLength(group, adj)))
+                    .orElse(new ArrayList<>());
+        } catch (RepositoryException e) {
+            throw new ServiceException(e.getMessage());
+        }
     }
 
     /**
-     * Performs DFS to collect all members of a single connected component.
+     * Performs DFS to collect all member IDs belonging to a single connected component.
      *
-     * @param user         the current user node
-     * @param visited      the list of globally visited nodes
-     * @param currentGroup the list accumulating all members of the current component
+     * @param userId       the ID of the current user node
+     * @param adj          the adjacency map representing the social network graph
+     * @param visited      the set of globally visited user IDs
+     * @param currentGroup the list accumulating all member IDs of the current component
      */
-    private void dfsForGroup(User user, List<Integer> visited, List<Integer> currentGroup) {
-        visited.add(user.getId());
-        currentGroup.add(user.getId());
-
-        user.getFriends().stream()
-                .filter(u -> !visited.contains(u.getId()))
-                .forEach(u -> {dfsForGroup(u, visited, currentGroup);});
+    private void dfsForGroup(Integer userId, Map<Integer, List<Integer>> adj, Set<Integer> visited, List<Integer> currentGroup) {
+        visited.add(userId);
+        currentGroup.add(userId);
+        for (Integer friendId : adj.getOrDefault(userId, List.of())) {
+            if (!visited.contains(friendId)) {
+                dfsForGroup(friendId, adj, visited, currentGroup);
+            }
+        }
     }
 
     /**
-     * Calculează cel mai lung drum simplu dintr-o anumită comunitate.
-     * Lansăm un DFS de căutare a drumului maxim din fiecare nod al comunității.
+     * Calculates the longest simple path within a specific community by running
+     * a backtracking DFS from each member node.
+     *
+     * @param currentGroup the list of user IDs in the community
+     * @param adj          the adjacency map representing the social network graph
+     * @return the length of the longest simple path in the community
      */
-    private int getMaxLength(List<Integer> curentGroup) {
-        return curentGroup.stream().map(userRepository::findOne)
-                .mapToInt(startNode -> dfsForLenght(startNode, new ArrayList<>()))
-                .max().orElse(0);
+    private int getMaxLength(List<Integer> currentGroup, Map<Integer, List<Integer>> adj) {
+        return currentGroup.stream()
+                .mapToInt(startId -> dfsForLength(startId, adj, new HashSet<>()))
+                .max()
+                .orElse(0);
     }
 
     /**
      * Backtracking recursive search to calculate the maximum simple path depth starting from a node.
      *
-     * @param startNode the current node in the path
-     * @param visited   the path stack tracking visited nodes to avoid cycles
-     * @return the maximum depth reachable from this node
+     * @param currentId the ID of the current node in the path
+     * @param adj       the adjacency map representing the social network graph
+     * @param visited   the set tracking nodes on the current path to avoid cycles
+     * @return the maximum path depth reachable from this node
      */
-    private int dfsForLenght(User startNode, List<Integer> visited) {
-        visited.add(startNode.getId());
-
-        int max =  startNode.getFriends().stream()
-                .filter(user -> !visited.contains(user.getId()))
-                .mapToInt(user -> dfsForLenght(user, visited))
-                .max().orElse(0);
-
-        visited.remove(startNode.getId());
+    private int dfsForLength(Integer currentId, Map<Integer, List<Integer>> adj, Set<Integer> visited) {
+        visited.add(currentId);
+        int max = adj.getOrDefault(currentId, List.of()).stream()
+                .filter(friendId -> !visited.contains(friendId))
+                .mapToInt(friendId -> dfsForLength(friendId, adj, visited))
+                .max()
+                .orElse(0);
+        visited.remove(currentId);
         return max + 1;
     }
 
@@ -246,15 +258,20 @@ public class UserService {
     }
 
     /**
-     * Retrieves a list of users who currently have no friends.
-     * Demonstrates the use of a static method reference.
+     * Retrieves a list of users who currently have no friends in the network.
      *
-     * @return a List of User entities with an empty friend list
+     * @return a List of {@link User} entities with no associated friendships
+     * @throws ServiceException if a repository error occurs
      */
     public List<User> getLonelyUsers() {
-        return StreamSupport.stream(userRepository.findAll().spliterator(), false)
-                .filter(UserCriteria::hasNoFriends)   //referința la metoda statică
-                .toList();
+        try {
+            Map<Integer, List<Integer>> adj = buildAdjacencyMap();
+            return StreamSupport.stream(userRepository.findAll().spliterator(), false)
+                    .filter(u -> adj.getOrDefault(u.getId(), List.of()).isEmpty())
+                    .toList();
+        } catch (RepositoryException e) {
+            throw new ServiceException(e.getMessage());
+        }
     }
 
     /**
@@ -265,5 +282,61 @@ public class UserService {
      */
     public List<User> filterUser(Predicate<User> filter) {
         return userRepository.findAll(filter);
+    }
+
+    /**
+     * Retrieves a paginated list of users.
+     * Delegates to SQL pagination if the repository supports {@link PagingRepository},
+     * otherwise performs in-memory pagination.
+     *
+     * @param pageable the pagination parameters (page number and page size); must not be null
+     * @return a {@link Page} containing the users on the requested page and the total user count
+     * @throws IllegalArgumentException if pageable is null
+     * @throws ServiceException         if a repository error occurs
+     */
+    public Page<User> getUsersOnPage(Pageable pageable) {
+        if (pageable == null) {
+            throw new IllegalArgumentException("Pageable cannot be null!");
+        }
+        try {
+            if (userRepository instanceof PagingRepository<Integer, User> pagingRepo) {
+                return pagingRepo.findAllOnPage(pageable);
+            }
+
+            List<User> allUsers = StreamSupport.stream(userRepository.findAll().spliterator(), false)
+                    .sorted(Comparator.comparing(User::getId))
+                    .toList();
+
+            int total = allUsers.size();
+            int fromIndex = pageable.getPageNumber() * pageable.getPageSize();
+            if (fromIndex >= total) {
+                return new Page<>(List.of(), total);
+            }
+            int toIndex = Math.min(fromIndex + pageable.getPageSize(), total);
+            return new Page<>(allUsers.subList(fromIndex, toIndex), total);
+        } catch (RepositoryException e) {
+            throw new ServiceException(e.getMessage());
+        }
+    }
+
+    /**
+     * Returns the configured page size for user pagination.
+     *
+     * @return the number of elements per page
+     */
+    public int getPageSize() {
+        return pageSize;
+    }
+
+    /**
+     * Retrieves a page of users using the configured default page size.
+     *
+     * @param pageNumber the zero-based page index; must be >= 0
+     * @return a {@link Page} containing the users on the requested page and the total user count
+     * @throws IllegalArgumentException if pageNumber < 0 or pageSize <= 0
+     * @throws ServiceException         if a repository error occurs
+     */
+    public Page<User> getUsersOnPage(int pageNumber) {
+        return getUsersOnPage(new Pageable(pageNumber, pageSize));
     }
 }

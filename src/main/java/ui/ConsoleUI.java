@@ -4,11 +4,13 @@ import domain.User;
 import domain.UserCriteria;
 import service.FriendshipService;
 import service.UserService;
+import util.Page;
 
 import java.util.Comparator;
 import java.util.InputMismatchException;
 import java.util.List;
 import java.util.Scanner;
+import java.util.function.IntFunction;
 import java.util.function.Predicate;
 
 /**
@@ -29,7 +31,7 @@ public class ConsoleUI {
     public ConsoleUI(UserService userService, FriendshipService friendshipService) {
         this.userService = userService;
         this.friendshipService = friendshipService;
-        this.scanner = new Scanner(System.in);;
+        this.scanner = new Scanner(System.in);
     }
 
     /**
@@ -57,6 +59,8 @@ public class ConsoleUI {
                     case 9 -> uiPrintSortedUsers();
                     case 10 -> uiLonelyUsers();
                     case 11 -> uiFilterFirstname();
+                    case 12 -> uiPrintUsersPaginated();
+                    case 13 -> uiPrintUserFriendsPaginated();
                     case 0 -> {
                         System.out.println("Exit...");
                         running = false;
@@ -90,6 +94,8 @@ public class ConsoleUI {
         System.out.println("9. Sorted users(by username)");
         System.out.println("10. Users with no friends");
         System.out.println("11. Users filtered by last name");
+        System.out.println("12. Print users (paginated)");
+        System.out.println("13. Print user's friends (paginated)");
         System.out.println("0. Exit");
     }
 
@@ -205,5 +211,75 @@ public class ConsoleUI {
         List<User> gasiti = userService.filterUser(Name);
         gasiti.forEach(System.out::println);
         System.out.println();
+    }
+
+    /**
+     * Displays all registered users using pagination with forward/backward navigation.
+     */
+    private void uiPrintUsersPaginated() {
+        navigatePages("Users", userService.getPageSize(), userService::getUsersOnPage);
+    }
+
+    /**
+     * Prompts for a username and displays that user's friends using pagination.
+     */
+    private void uiPrintUserFriendsPaginated() {
+        System.out.print("Username: ");
+        String username = scanner.nextLine().trim();
+        navigatePages("Friends of " + username, friendshipService.getPageSize(),
+                pageNumber -> friendshipService.getFriendsOnPage(username, pageNumber));
+    }
+
+    /**
+     * Generic interactive pagination loop supporting next, previous, and exit commands.
+     * Displays "Page x of y" and handles empty result sets gracefully.
+     *
+     * @param title       the header title to display above each page
+     * @param pageSize    the number of elements per page (used to compute total page count)
+     * @param pageFetcher a function that retrieves a {@link Page} for a given zero-based page number
+     * @param <T>         the type of elements displayed on the page
+     */
+    private <T> void navigatePages(String title, int pageSize, IntFunction<Page<T>> pageFetcher) {
+        int currentPage = 0;
+
+        while (true) {
+            Page<T> page = pageFetcher.apply(currentPage);
+            int totalElements = page.getTotalNumberOfElements();
+            int totalPages = (int) Math.ceil((double) totalElements / pageSize);
+
+            System.out.println("\n--- " + title + " ---");
+            if (totalElements == 0) {
+                System.out.println("No elements found.");
+                return;
+            }
+
+            System.out.println("Page " + (currentPage + 1) + " of " + totalPages + " (Total: " + totalElements + ")");
+            page.getElementsOnPage().forEach(System.out::println);
+
+            System.out.println("\n[n] Next | [p] Previous | [x] Exit pagination");
+            System.out.print("Command: ");
+            String nav = scanner.nextLine().trim().toLowerCase();
+
+            switch (nav) {
+                case "n" -> {
+                    if (currentPage + 1 < totalPages) {
+                        currentPage++;
+                    } else {
+                        System.out.println("You are already on the last page!");
+                    }
+                }
+                case "p" -> {
+                    if (currentPage > 0) {
+                        currentPage--;
+                    } else {
+                        System.out.println("You are already on the first page!");
+                    }
+                }
+                case "x" -> {
+                    return;
+                }
+                default -> System.out.println("Invalid command! Use 'n', 'p', or 'x'.");
+            }
+        }
     }
 }

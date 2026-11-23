@@ -2,9 +2,16 @@ package service;
 
 import domain.Friendship;
 import domain.User;
+import repository.FriendshipRepository;
+import repository.PagingRepository;
 import repository.Repository;
 import repository.RepositoryException;
+import util.Page;
+import util.Pageable;
 
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
 import java.util.stream.StreamSupport;
 
 /**
@@ -13,16 +20,19 @@ import java.util.stream.StreamSupport;
 public class FriendshipService {
     private final Repository<Integer, User> userRepository;
     private final Repository<Integer, Friendship> friendshipRepository;
+    private final int pageSize;
 
     /**
      * Constructs a FriendshipService with the specified user and friendship repositories.
      *
      * @param userRepository       the repository handling User persistence
      * @param friendshipRepository the repository handling Friendship persistence
+     * @param pageSize             the default number of elements per page
      */
-    public FriendshipService(Repository<Integer, User> userRepository, Repository<Integer, Friendship> friendshipRepository) {
+    public FriendshipService(Repository<Integer, User> userRepository, Repository<Integer, Friendship> friendshipRepository,  int pageSize) {
         this.userRepository = userRepository;
         this.friendshipRepository = friendshipRepository;
+        this.pageSize = pageSize;
     }
 
     /**
@@ -34,48 +44,38 @@ public class FriendshipService {
      * @throws ServiceException    if the friendship between these users already exists
      */
     public void addFriendship(String username1, String username2) {
+        try {
+            User user1 = StreamSupport.stream(userRepository.findAll().spliterator(), false)
+                    .filter(u -> u.getUsername().equals(username1))
+                    .findFirst().orElseThrow(() -> new ServiceException("User with this username does not exists!"));
 
-        User user1 = StreamSupport.stream(userRepository.findAll().spliterator(),false)
-                .filter(u->u.getUsername().equals(username1))
-                .findFirst().orElseThrow(() -> new  ServiceException("User with this username does not exists!"));
+            User user2 = StreamSupport.stream(userRepository.findAll().spliterator(), false)
+                    .filter(u -> u.getUsername().equals(username2))
+                    .findFirst().orElseThrow(() -> new ServiceException("User with this username does not exists!"));
 
-        User user2 = StreamSupport.stream(userRepository.findAll().spliterator(),false)
-                .filter(u->u.getUsername().equals(username2))
-                .findFirst().orElseThrow(() -> new  ServiceException("User with this username does not exists!"));
-
-        Friendship friendship = new Friendship(user1.getId(), user2.getId());
-        for(Friendship f : friendshipRepository.findAll()) {
-            if(f.getIdUser1().equals(friendship.getIdUser1()) && f.getIdUser2().equals(friendship.getIdUser2())) {
-                throw new ServiceException("Friendship already exists!");
+            Friendship friendship = new Friendship(user1.getId(), user2.getId());
+            for (Friendship f : friendshipRepository.findAll()) {
+                if (f.getIdUser1().equals(friendship.getIdUser1()) && f.getIdUser2().equals(friendship.getIdUser2())) {
+                    throw new ServiceException("Friendship already exists!");
+                }
             }
+            friendship.setId(getNewFriendshipId());
+            friendshipRepository.save(friendship);
+        } catch (RepositoryException | IllegalArgumentException e) {
+            throw new ServiceException(e.getMessage(), e);
         }
-        friendship.setId(getNewFriendshipId());
-        friendshipRepository.save(friendship);
-
-        user1.addFriend(user2);
-        user2.addFriend(user1);
     }
 
     /**
-     * Deletes a friendship by its unique identifier and updates in-memory bidirectional references.
+     * Deletes a friendship by its unique identifier.
      *
      * @param id the unique identifier of the friendship to delete
      */
     private void removeFriendshipById(Integer id){
         try {
-            Friendship friendship = friendshipRepository.findOne(id);
-            if (friendship != null) {
-                User u1 = userRepository.findOne(friendship.getIdUser1());
-                User u2 = userRepository.findOne(friendship.getIdUser2());
-
-                if (u1 != null && u2 != null) {
-                    u1.removeFriend(u2);
-                    u2.removeFriend(u1);
-                }
-                friendshipRepository.delete(id);
-            }
-        } catch (RepositoryException e) {
-            throw new ServiceException(e.getMessage());
+            friendshipRepository.delete(id);
+        } catch (RepositoryException | IllegalArgumentException e) {
+            throw new ServiceException(e.getMessage(), e);
         }
     }
 
@@ -139,4 +139,106 @@ public class FriendshipService {
         return max + 1;
     }
 
+    /**
+     * Retrieves a paginated list of friends for a specific user identified by username.
+     * Uses SQL-level pagination when backed by {@link FriendshipRepository},
+     * otherwise falls back to in-memory pagination.
+     *
+     * @param username the username of the user whose friends are retrieved
+     * @param pageable the pagination parameters (page number and page size); must not be null
+     * @return a {@link Page} containing the user's friends on the requested page and the total friend count
+     * @throws IllegalArgumentException if pageable is null
+     * @throws ServiceException         if the user does not exist or a repository error occurs
+     */
+    public Page<User> getFriendsOnPage(String username, Pageable pageable) {
+        if (pageable == null) {
+            throw new IllegalArgumentException("Pageable cannot be null!");
+        }
+        try {
+            User user = StreamSupport.stream(userRepository.findAll().spliterator(), false)
+                    .filter(u -> u.getUsername().equals(username))
+                    .findFirst()
+                    .orElseThrow(() -> new ServiceException("User with username '" + username + "' does not exist!"));
+
+            if (friendshipRepository instanceof FriendshipRepository fRepo) {
+                return fRepo.findFriendsOnPage(user.getId(), pageable);
+            }
+
+            List<User> allFriends = StreamSupport.stream(friendshipRepository.findAll().spliterator(), false)
+                    .filter(f -> f.getIdUser1().equals(user.getId()) || f.getIdUser2().equals(user.getId()))
+                    .map(f -> f.getIdUser1().equals(user.getId()) ? f.getIdUser2() : f.getIdUser1())
+                    .map(userRepository::findOne)
+                    .filter(Objects::nonNull)
+                    .sorted(Comparator.comparing(User::getId))
+                    .toList();
+
+            int total = allFriends.size();
+            int fromIndex = pageable.getPageNumber() * pageable.getPageSize();
+            if (fromIndex >= total) {
+                return new Page<>(List.of(), total);
+            }
+            int toIndex = Math.min(fromIndex + pageable.getPageSize(), total);
+            return new Page<>(allFriends.subList(fromIndex, toIndex), total);
+        } catch (RepositoryException e) {
+            throw new ServiceException(e.getMessage());
+        }
+    }
+
+    /**
+     * Retrieves a paginated list of all friendships in the network.
+     * Uses SQL-level pagination when backed by {@link PagingRepository},
+     * otherwise falls back to in-memory pagination.
+     *
+     * @param pageable the pagination parameters (page number and page size); must not be null
+     * @return a {@link Page} containing the friendships on the requested page and the total count
+     * @throws IllegalArgumentException if pageable is null
+     * @throws ServiceException         if a repository error occurs
+     */
+    public Page<Friendship> getFriendshipsOnPage(Pageable pageable) {
+        if (pageable == null) {
+            throw new IllegalArgumentException("Pageable cannot be null!");
+        }
+        try {
+            if (friendshipRepository instanceof PagingRepository<Integer, Friendship> pagingRepo) {
+                return pagingRepo.findAllOnPage(pageable);
+            }
+
+            // Fallback pentru file / memory repository
+            List<Friendship> allFriendships = StreamSupport.stream(friendshipRepository.findAll().spliterator(), false)
+                    .sorted(Comparator.comparing(Friendship::getId))
+                    .toList();
+
+            int total = allFriendships.size();
+            int fromIndex = pageable.getPageNumber() * pageable.getPageSize();
+            if (fromIndex >= total) {
+                return new Page<>(List.of(), total);
+            }
+            int toIndex = Math.min(fromIndex + pageable.getPageSize(), total);
+            return new Page<>(allFriendships.subList(fromIndex, toIndex), total);
+        } catch (RepositoryException e) {
+            throw new ServiceException(e.getMessage());
+        }
+    }
+
+    /**
+     * Returns the configured page size for friendship pagination.
+     *
+     * @return the number of elements per page
+     */
+    public int getPageSize() {
+        return pageSize;
+    }
+
+    /**
+     * Retrieves a page of friends for the specified user using the configured default page size.
+     *
+     * @param username   the username of the user whose friends are retrieved
+     * @param pageNumber the zero-based page index; must be >= 0
+     * @return a {@link Page} containing the user's friends on the requested page and the total friend count
+     * @throws IllegalArgumentException if pageNumber < 0 or pageSize <= 0
+     * @throws ServiceException         if the user does not exist or a repository error occurs
+     */
+    public Page<User> getFriendsOnPage(String username, int pageNumber) {
+        return getFriendsOnPage(username, new Pageable(pageNumber, pageSize));
+    }
 }
