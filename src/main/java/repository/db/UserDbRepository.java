@@ -267,7 +267,7 @@ public class UserDbRepository implements UserRepository {
             int totalNumberOfUsers = count(connection);
             List<User> usersOnPage;
             if (totalNumberOfUsers > 0) {
-                usersOnPage =findAllOnPage(connection, pageable);
+                usersOnPage = findAllOnPage(connection, pageable);
             } else {
                 usersOnPage = new ArrayList<>();
             }
