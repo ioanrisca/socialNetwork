@@ -2,6 +2,7 @@ package service;
 
 import domain.Friendship;
 import domain.User;
+import domain.validators.ValidationException;
 import repository.FriendshipRepository;
 import repository.PagingRepository;
 import repository.Repository;
@@ -61,7 +62,7 @@ public class FriendshipService {
             }
             friendship.setId(getNewFriendshipId());
             friendshipRepository.save(friendship);
-        } catch (RepositoryException | IllegalArgumentException e) {
+        } catch (RepositoryException | IllegalArgumentException | ValidationException e) {
             throw new ServiceException(e.getMessage(), e);
         }
     }
