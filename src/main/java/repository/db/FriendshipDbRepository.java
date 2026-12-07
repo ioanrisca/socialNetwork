@@ -1,6 +1,7 @@
 package repository.db;
 
 import domain.Friendship;
+import domain.FriendshipId;
 import domain.User;
 import domain.validators.Validator;
 import repository.FriendshipRepository;
@@ -35,7 +36,8 @@ public class FriendshipDbRepository implements FriendshipRepository {
             "id_user1", "id_user1",
             "id_user2", "id_user2",
             "friends_from", "friends_from",
-            "date", "friends_from"
+            "date", "friends_from",
+            "id", "id_user1"
     );
 
     /**
@@ -62,19 +64,19 @@ public class FriendshipDbRepository implements FriendshipRepository {
      * @throws RepositoryException      if a database access error occurs
      */
     @Override
-    public Friendship findOne(Integer id) {
+    public Friendship findOne(FriendshipId id) {
         if (id == null) throw new RepositoryException("ID cannot be null");
-        String sql = "SELECT * FROM friendships WHERE id = ?";
+        String sql = "SELECT * FROM friendships WHERE id_user1 = ? AND id_user2 = ?";
         try (Connection connection = DriverManager.getConnection(url, username, password);
              PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setInt(1, id);
+            statement.setInt(1, id.getIdUser1());
+            statement.setInt(2, id.getIdUser2());
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (resultSet.next()) {
                     int id1 = resultSet.getInt("id_user1");
                     int id2 = resultSet.getInt("id_user2");
                     LocalDateTime date = resultSet.getTimestamp("friends_from").toLocalDateTime();
                     Friendship f = new Friendship(id1, id2, date);
-                    f.setId(resultSet.getInt("id"));
                     return f;
                 }
             }
@@ -102,7 +104,6 @@ public class FriendshipDbRepository implements FriendshipRepository {
                 int id2 = resultSet.getInt("id_user2");
                 LocalDateTime date = resultSet.getTimestamp("friends_from").toLocalDateTime();
                 Friendship f = new Friendship(id1, id2, date);
-                f.setId(resultSet.getInt("id"));
                 friendships.add(f);
             }
         } catch (SQLException e) {
@@ -124,14 +125,12 @@ public class FriendshipDbRepository implements FriendshipRepository {
         if (entity == null) throw new IllegalArgumentException("Entity cannot be null");
         validator.validate(entity);
 
-        String sql = "INSERT INTO friendships (id, id_user1, id_user2, friends_from) VALUES (?, ?, ?, ?)";
+        String sql = "INSERT INTO friendships (id_user1, id_user2, friends_from) VALUES (?, ?, ?)";
         try (Connection connection = DriverManager.getConnection(url, username, password);
              PreparedStatement statement = connection.prepareStatement(sql)) {
-
-            statement.setInt(1, entity.getId());
-            statement.setInt(2, entity.getIdUser1());
-            statement.setInt(3, entity.getIdUser2());
-            statement.setTimestamp(4, Timestamp.valueOf(entity.getDateFrom()));
+            statement.setInt(1, entity.getIdUser1());
+            statement.setInt(2, entity.getIdUser2());
+            statement.setTimestamp(3, Timestamp.valueOf(entity.getDateFrom()));
 
             statement.executeUpdate();
             return null;
@@ -149,15 +148,16 @@ public class FriendshipDbRepository implements FriendshipRepository {
      * @throws RepositoryException      if a database access error occurs
      */
     @Override
-    public Friendship delete(Integer id) {
+    public Friendship delete(FriendshipId id) {
         if (id == null) throw new IllegalArgumentException("ID cannot be null");
         Friendship fToDelete = findOne(id);
         if (fToDelete == null) return null;
 
-        String sql = "DELETE FROM friendships WHERE id = ?";
+        String sql = "DELETE FROM friendships WHERE id_user1 = ? AND id_user2 = ?";
         try (Connection connection = DriverManager.getConnection(url, username, password);
              PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setInt(1, id);
+            statement.setInt(1, id.getIdUser1());
+            statement.setInt(2, id.getIdUser2());
             statement.executeUpdate();
             return fToDelete;
         } catch (SQLException e) {
@@ -178,13 +178,12 @@ public class FriendshipDbRepository implements FriendshipRepository {
         if (entity == null) throw new IllegalArgumentException("Entity cannot be null");
         validator.validate(entity);
 
-        String sql = "UPDATE friendships SET id_user1 = ?, id_user2 = ?, friends_from = ? WHERE id = ?";
+        String sql = "UPDATE friendships SET friends_from = ? WHERE id_user1 = ? AND id_user2 = ?";
         try (Connection connection = DriverManager.getConnection(url, username, password);
              PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setInt(1, entity.getIdUser1());
-            statement.setInt(2, entity.getIdUser2());
-            statement.setTimestamp(3, Timestamp.valueOf(entity.getDateFrom()));
-            statement.setInt(4, entity.getId());
+            statement.setTimestamp(1, Timestamp.valueOf(entity.getDateFrom()));
+            statement.setInt(2, entity.getIdUser1());
+            statement.setInt(3, entity.getIdUser2());
 
             int affectedRows = statement.executeUpdate();
             if (affectedRows == 0) {
@@ -225,7 +224,7 @@ public class FriendshipDbRepository implements FriendshipRepository {
      */
     private List<Friendship> findAllOnPage(Connection connection, Pageable pageable) throws SQLException {
         List<Friendship> friendshipsOnPage = new ArrayList<>();
-        String sql = "SELECT * FROM friendships ORDER BY id LIMIT ? OFFSET ?";
+        String sql = "SELECT * FROM friendships ORDER BY id_user1, id_user2 LIMIT ? OFFSET ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, pageable.getPageSize());
             statement.setInt(2, pageable.getPageSize() * pageable.getPageNumber());
@@ -234,7 +233,6 @@ public class FriendshipDbRepository implements FriendshipRepository {
                     Friendship friendship = new Friendship(resultSet.getInt("id_user1"),
                             resultSet.getInt("id_user2"),
                             resultSet.getTimestamp("friends_from").toLocalDateTime());
-                    friendship.setId(resultSet.getInt("id"));
                     friendshipsOnPage.add(friendship);
                 }
             }
@@ -289,8 +287,8 @@ public class FriendshipDbRepository implements FriendshipRepository {
             throw new RepositoryException("Sort field " + field + " not found");
         }
 
-        String sql = "SELECT * FROM friendships ORDER BY  " + column + (sort.ascending() ? " ASC" : " DESC")
-                + ", id LIMIT ? OFFSET ?";
+        String sql = "SELECT * FROM friendships ORDER BY " + column + (sort.ascending() ? " ASC" : " DESC")
+                + ", id_user1, id_user2 LIMIT ? OFFSET ?";
         try(Connection connection = DriverManager.getConnection(url, username, password)) {
             int totalNumberOfFrinedships = count(connection);
             List<Friendship> friendshipsOnPage = new ArrayList<>();
@@ -302,7 +300,6 @@ public class FriendshipDbRepository implements FriendshipRepository {
                         Friendship friendship = new Friendship(resultSet.getInt("id_user1"),
                                 resultSet.getInt("id_user2"),
                                 resultSet.getTimestamp("friends_from").toLocalDateTime());
-                        friendship.setId(resultSet.getInt("id"));
                         friendshipsOnPage.add(friendship);
                     }
                 }

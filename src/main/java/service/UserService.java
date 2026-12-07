@@ -1,6 +1,7 @@
 package service;
 
 import domain.Friendship;
+import domain.FriendshipId;
 import domain.User;
 import domain.UserCriteria;
 import domain.validators.ValidationException;
@@ -21,7 +22,7 @@ import java.util.stream.StreamSupport;
  */
 public class UserService {
     private final Repository<Integer, User> userRepository;
-    private final Repository<Integer, Friendship> friendshipRepository;
+    private final Repository<FriendshipId, Friendship> friendshipRepository;
     private final int pageSize;
 
     /**
@@ -31,7 +32,7 @@ public class UserService {
      * @param friendshipRepository the repository for managing Friendship entities
      * @param pageSize             the default number of elements per page
      */
-    public UserService(Repository<Integer, User> userRepository, Repository<Integer, Friendship> friendshipRepository, int pageSize) {
+    public UserService(Repository<Integer, User> userRepository, Repository<FriendshipId, Friendship> friendshipRepository, int pageSize) {
         this.userRepository = userRepository;
         this.friendshipRepository = friendshipRepository;
         this.pageSize = pageSize;
@@ -78,7 +79,7 @@ public class UserService {
             User user = StreamSupport.stream(userRepository.findAll().spliterator(), false)
                     .filter(u -> u.getUsername().equals(username))
                     .findFirst().orElseThrow(() -> new ServiceException("User with this username does not exists!"));
-            List<Integer> friendships = StreamSupport.stream(friendshipRepository.findAll().spliterator(), false)
+            List<FriendshipId> friendships = StreamSupport.stream(friendshipRepository.findAll().spliterator(), false)
                     .filter(f -> f.getIdUser1().equals(user.getId()) || f.getIdUser2().equals(user.getId()))
                     .map(Friendship::getId)
                     .toList();
@@ -95,7 +96,7 @@ public class UserService {
      *
      * @param id the unique identifier of the friendship to delete
      */
-    private void removeFriendshipById(Integer id){
+    private void removeFriendshipById(FriendshipId id){
             friendshipRepository.delete(id);
         }
 

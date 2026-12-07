@@ -1,6 +1,7 @@
 package repository;
 
 import domain.Friendship;
+import domain.FriendshipId;
 import domain.User;
 import util.Page;
 import util.Pageable;
@@ -10,7 +11,7 @@ import util.Pageable;
  * Extends {@link PagingRepository} to provide CRUD operations and pagination for friendships,
  * along with dedicated queries for retrieving paginated friend lists for specific users.
  */
-public interface FriendshipRepository extends PagingRepository<Integer, Friendship>{
+public interface FriendshipRepository extends PagingRepository<FriendshipId, Friendship>{
 
     /**
      * Retrieves a paginated slice of friends for a specified user identifier.

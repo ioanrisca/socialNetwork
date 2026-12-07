@@ -68,15 +68,6 @@ public class InMemoryRepository<ID, E extends Entity<ID>> implements Repository<
             throw new RepositoryException("Entity must not be null!");
         }
 
-        if (entity.getId() == null) {
-            int nextId = entities.keySet().stream()
-                    .filter(key -> key instanceof Integer)
-                    .map(key -> (Integer) key)
-                    .max(Integer::compareTo)
-                    .orElse(0) + 1;
-            entity.setId((ID) Integer.valueOf(nextId));
-        }
-
         validator.validate(entity);
         if(entities.containsKey(entity.getId()))
             return entities.get(entity.getId());

@@ -10,7 +10,7 @@ import java.time.format.DateTimeParseException;
  * File repository implementation for Friendship entities.
  * Manages file persistence with the format: id;idUser1;idUser2;dateFrom.
  */
-public class FriendshipFileRepository extends AbstractFileRepository<Integer, Friendship> {
+public class FriendshipFileRepository extends AbstractFileRepository<domain.FriendshipId, Friendship> {
 
     /**
      * Constructs a new FriendshipFileRepository and loads data from the specified file.
@@ -34,14 +34,13 @@ public class FriendshipFileRepository extends AbstractFileRepository<Integer, Fr
     @Override
     protected Friendship extractEntity(String line) {
         String[] fields = line.split(";", -1);
-        if (fields.length != 4) {
+        if (fields.length != 3) {
             throw new IllegalArgumentException("Incorrect number of fields: " + fields.length);
         }
-        LocalDateTime dateFrom = LocalDateTime.parse(fields[3]);
-        Integer id1 = Integer.parseInt(fields[1]);
-        Integer id2 = Integer.parseInt(fields[2]);
+        LocalDateTime dateFrom = LocalDateTime.parse(fields[2]);
+        Integer id1 = Integer.parseInt(fields[0]);
+        Integer id2 = Integer.parseInt(fields[1]);
         Friendship friendship = new Friendship(id1, id2, dateFrom);
-        friendship.setId(Integer.parseInt(fields[0]));
         return friendship;
     }
 
@@ -53,6 +52,6 @@ public class FriendshipFileRepository extends AbstractFileRepository<Integer, Fr
      */
     @Override
     protected String createEntityAsString(Friendship entity) {
-        return entity.getId() + ";" + entity.getIdUser1() + ";" + entity.getIdUser2() + ";" + entity.getDateFrom();
+        return entity.getIdUser1() + ";" + entity.getIdUser2() + ";" + entity.getDateFrom();
     }
 }

@@ -8,12 +8,11 @@ CREATE TABLE users (
 
 -- Tabelul friendships (rămâne cu ID separat, generat de tine în Service)
 CREATE TABLE friendships (
-    id INTEGER PRIMARY KEY,
     id_user1 INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     id_user2 INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     friends_from TIMESTAMP NOT NULL,
     CONSTRAINT chk_different_users CHECK (id_user1 != id_user2),
-    CONSTRAINT unique_friendship UNIQUE (id_user1, id_user2)
+    CONSTRAINT pk_friendship PRIMARY KEY (id_user1, id_user2)
 );
 
 select * from users

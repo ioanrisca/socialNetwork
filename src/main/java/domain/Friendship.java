@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
  * Represents a friendship relationship between two users in the network.
  * Extends the abstract Entity class using an Integer as its identifier.
  */
-public class Friendship extends Entity<Integer> {
+public class Friendship extends Entity<FriendshipId> {
 
     /**
      * The identifier of the first user in the friendship.
@@ -39,6 +39,7 @@ public class Friendship extends Entity<Integer> {
             this.idUser2 = idUser1;
         }
         this.dateFrom = LocalDateTime.now();
+        this.id = new FriendshipId(idUser1, idUser2);
     }
 
     /**
@@ -58,6 +59,7 @@ public class Friendship extends Entity<Integer> {
             this.idUser2 = idUser1;
         }
         this.dateFrom = dateFrom;
+        this.id = new FriendshipId(idUser1, idUser2);
     }
 
     /**

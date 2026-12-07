@@ -1,6 +1,7 @@
 package repository.factory;
 
 import domain.Friendship;
+import domain.FriendshipId;
 import domain.User;
 import domain.validators.Validator;
 import repository.InMemoryRepository;
@@ -26,7 +27,7 @@ public class RepositoryFactory  {
     private final RepositoryType repositoryType;
 
     private final Map<RepositoryType, Function<Validator<User>, Repository<Integer, User>>> userRepoMap;
-    private final Map<RepositoryType, Function<Validator<Friendship>, Repository<Integer, Friendship>>> friendshipRepoMap;
+    private final Map<RepositoryType, Function<Validator<Friendship>, Repository<FriendshipId, Friendship>>> friendshipRepoMap;
 
     /**
      * Constructs a RepositoryFactory, reads the configuration file, and initializes strategy mappings.
@@ -125,8 +126,8 @@ public class RepositoryFactory  {
      * @return the configured Repository instance for Friendship entities
      * @throws RepositoryFactoryException if the configured strategy is unsupported or missing
      */
-    public Repository<Integer, Friendship> createFriendshipRepository(Validator <Friendship> validator) {
-        Function<Validator<Friendship>, Repository<Integer, Friendship>> supplier = friendshipRepoMap.get(this.repositoryType);
+    public Repository<FriendshipId, Friendship> createFriendshipRepository(Validator <Friendship> validator) {
+        Function<Validator<Friendship>, Repository<FriendshipId, Friendship>> supplier = friendshipRepoMap.get(this.repositoryType);
         if (supplier == null) {
             throw new RepositoryFactoryException("Unsupported repository type: " + this.repositoryType);
         }

@@ -1,6 +1,7 @@
 package service;
 
 import domain.Friendship;
+import domain.FriendshipId;
 import domain.User;
 import domain.validators.ValidationException;
 import repository.FriendshipRepository;
@@ -20,7 +21,7 @@ import java.util.stream.StreamSupport;
  */
 public class FriendshipService {
     private final Repository<Integer, User> userRepository;
-    private final Repository<Integer, Friendship> friendshipRepository;
+    private final Repository<FriendshipId, Friendship> friendshipRepository;
     private final int pageSize;
 
     /**
@@ -30,7 +31,7 @@ public class FriendshipService {
      * @param friendshipRepository the repository handling Friendship persistence
      * @param pageSize             the default number of elements per page
      */
-    public FriendshipService(Repository<Integer, User> userRepository, Repository<Integer, Friendship> friendshipRepository,  int pageSize) {
+    public FriendshipService(Repository<Integer, User> userRepository, Repository<FriendshipId, Friendship> friendshipRepository,  int pageSize) {
         this.userRepository = userRepository;
         this.friendshipRepository = friendshipRepository;
         this.pageSize = pageSize;
@@ -60,7 +61,6 @@ public class FriendshipService {
                     throw new ServiceException("Friendship already exists!");
                 }
             }
-            friendship.setId(getNewFriendshipId());
             friendshipRepository.save(friendship);
         } catch (RepositoryException | IllegalArgumentException | ValidationException e) {
             throw new ServiceException(e.getMessage(), e);
@@ -72,7 +72,7 @@ public class FriendshipService {
      *
      * @param id the unique identifier of the friendship to delete
      */
-    private void removeFriendshipById(Integer id){
+    private void removeFriendshipById(FriendshipId id){
         try {
             friendshipRepository.delete(id);
         } catch (RepositoryException | IllegalArgumentException e) {
@@ -98,7 +98,7 @@ public class FriendshipService {
                 .findFirst().orElseThrow(() -> new  ServiceException("User with this username does not exists!"));
 
         Friendship dummy = new Friendship(user1.getId(), user2.getId());
-        Integer idToRemove = null;
+        FriendshipId idToRemove = null;
         for(Friendship f : friendshipRepository.findAll()) {
             if(f.getIdUser1().equals(dummy.getIdUser1()) && f.getIdUser2().equals(dummy.getIdUser2())) {
                 idToRemove = f.getId();
@@ -123,21 +123,6 @@ public class FriendshipService {
         } catch (RepositoryException e) {
             throw new ServiceException(e.getMessage());
         }
-    }
-
-    /**
-     * Computes the next available unique integer ID for a new Friendship entity.
-     *
-     * @return the auto-incremented integer ID
-     */
-    private Integer getNewFriendshipId() {
-        int max = 0;
-        for (Friendship friendship : friendshipRepository.findAll()) {
-            if(friendship.getId() != null && friendship.getId() > max) {
-                max = friendship.getId();
-            }
-        }
-        return max + 1;
     }
 
     /**
@@ -200,7 +185,7 @@ public class FriendshipService {
             throw new IllegalArgumentException("Pageable cannot be null!");
         }
         try {
-            if (friendshipRepository instanceof PagingRepository<Integer, Friendship> pagingRepo) {
+            if (friendshipRepository instanceof PagingRepository<FriendshipId, Friendship> pagingRepo) {
                 return pagingRepo.findAllOnPage(pageable);
             }
 

@@ -1,6 +1,7 @@
 package main;
 
 import domain.Friendship;
+import domain.FriendshipId;
 import domain.User;
 import domain.UserCriteria;
 import domain.validators.FriendshipValidator;
@@ -61,7 +62,7 @@ public class Main {
 
             RepositoryFactory factory = new RepositoryFactory();
             Repository<Integer, User> userRepo = factory.createUserRepository(userValidator);
-            Repository<Integer, Friendship> friendshipRepo = factory.createFriendshipRepository(friendshipValidator);
+            Repository<FriendshipId, Friendship> friendshipRepo = factory.createFriendshipRepository(friendshipValidator);
             int pageSize = factory.getPageSize();
 
             UserService userService = new UserService(userRepo, friendshipRepo, pageSize);
