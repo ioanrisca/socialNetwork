@@ -41,6 +41,7 @@ public class EditUserController {
         }
     }
 
+    /** Saves the entered user data and closes the editor when successful. */
     @FXML
     private void save() {
         try {
@@ -56,6 +57,7 @@ public class EditUserController {
         }
     }
 
+    /** Closes the editor without saving changes. */
     @FXML
     private void cancel() {
         ((Stage) usernameField.getScene().getWindow()).close();

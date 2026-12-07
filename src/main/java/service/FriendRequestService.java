@@ -87,6 +87,13 @@ public class FriendRequestService implements Observable<FriendRequest> {
         }
     }
 
+    /**
+     * Finds and updates a pending request, creating a friendship if accepted.
+     *
+     * @param id request identifier
+     * @param status response status
+     * @return updated friend request
+     */
     private FriendRequest updateRequestStatus(FriendRequestId id, FriendRequest.Status status) {
         Objects.requireNonNull(id, "Friend request ID cannot be null");
         Objects.requireNonNull(status, "Request status cannot be null");
@@ -151,6 +158,12 @@ public class FriendRequestService implements Observable<FriendRequest> {
         return List.copyOf(requests);
     }
 
+    /**
+     * Looks up a request by its composite identifier.
+     *
+     * @param id request identifier
+     * @return matching request, or null when it is not present
+     */
     private FriendRequest findRequest(FriendRequestId id) {
         return requests.stream()
                 .filter(request -> request.getId().equals(id))
@@ -158,12 +171,24 @@ public class FriendRequestService implements Observable<FriendRequest> {
                 .orElse(null);
     }
 
+    /**
+     * Ensures that a user with the given ID exists.
+     *
+     * @param userId user identifier to check
+     * @throws ServiceException if the user does not exist
+     */
     private void requireUser(Integer userId) {
         if (userRepository.findOne(userId) == null) {
             throw new ServiceException("User with ID " + userId + " does not exist");
         }
     }
 
+    /**
+     * Creates the friendship represented by an accepted request if it is absent.
+     *
+     * @param request accepted request
+     * @throws ServiceException if friendship persistence is not configured
+     */
     private void createFriendship(FriendRequest request) {
         if (friendshipRepository == null) {
             throw new ServiceException("Friendship repository is not configured");

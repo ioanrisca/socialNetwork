@@ -75,6 +75,9 @@ public class MainController implements Observer<User> {
     private int usersPageCount;
     private int friendsPageCount;
 
+    /**
+     * Configures table bindings, selection listeners and initial control states.
+     */
     @FXML
     private void initialize() {
         usernameColumn.setCellValueFactory(new PropertyValueFactory<>("username"));
@@ -145,6 +148,9 @@ public class MainController implements Observer<User> {
         runOnUiThread(this::refreshUsers);
     }
 
+    /**
+     * Reloads the current user page while preserving the selected user when possible.
+     */
     @FXML
     private void refreshUsers() {
         if (userService == null) return;
@@ -176,6 +182,7 @@ public class MainController implements Observer<User> {
         }
     }
 
+    /** Navigates to the previous page of users when one is available. */
     @FXML
     private void previousUsersPage() {
         if (usersPage > 0) {
@@ -184,6 +191,7 @@ public class MainController implements Observer<User> {
         }
     }
 
+    /** Navigates to the next page of users when one is available. */
     @FXML
     private void nextUsersPage() {
         if (usersPage + 1 < usersPageCount) {
@@ -192,6 +200,7 @@ public class MainController implements Observer<User> {
         }
     }
 
+    /** Navigates to the previous page of friends when one is available. */
     @FXML
     private void previousFriendsPage() {
         if (friendsPage > 0) {
@@ -200,6 +209,7 @@ public class MainController implements Observer<User> {
         }
     }
 
+    /** Navigates to the next page of friends when one is available. */
     @FXML
     private void nextFriendsPage() {
         if (friendsPage + 1 < friendsPageCount) {
@@ -208,11 +218,13 @@ public class MainController implements Observer<User> {
         }
     }
 
+    /** Opens the user editor in create mode. */
     @FXML
     private void addUser() {
         openUserEditor(null);
     }
 
+    /** Opens the user editor for the currently selected user. */
     @FXML
     private void editUser() {
         User user = usersTable.getSelectionModel().getSelectedItem();
@@ -223,6 +235,7 @@ public class MainController implements Observer<User> {
         openUserEditor(user);
     }
 
+    /** Confirms and deletes the currently selected user. */
     @FXML
     private void deleteUser() {
         User user = usersTable.getSelectionModel().getSelectedItem();
@@ -244,6 +257,7 @@ public class MainController implements Observer<User> {
         }
     }
 
+    /** Sends a friend request from the selected user to the chosen recipient. */
     @FXML
     private void sendFriendRequest() {
         User target = requestTargetCombo.getValue();
@@ -260,16 +274,23 @@ public class MainController implements Observer<User> {
         }
     }
 
+    /** Accepts the currently selected incoming friend request. */
     @FXML
     private void acceptFriendRequest() {
         respondToSelectedRequest(FriendRequest.Status.ACCEPTED);
     }
 
+    /** Rejects the currently selected incoming friend request. */
     @FXML
     private void rejectFriendRequest() {
         respondToSelectedRequest(FriendRequest.Status.REJECTED);
     }
 
+    /**
+     * Responds to the selected incoming request with the given status.
+     *
+     * @param status response to apply to the selected request
+     */
     private void respondToSelectedRequest(FriendRequest.Status status) {
         FriendRequest request = requestsTable.getSelectionModel().getSelectedItem();
         if (selectedUser == null || request == null) {
@@ -284,6 +305,11 @@ public class MainController implements Observer<User> {
         }
     }
 
+    /**
+     * Opens the modal user editor for creating or updating a user.
+     *
+     * @param user user to edit, or null to create a user
+     */
     private void openUserEditor(User user) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/ui/edit-user-view.fxml"));
@@ -303,6 +329,7 @@ public class MainController implements Observer<User> {
         }
     }
 
+    /** Refreshes friend, request and recipient data for the selected user. */
     private void refreshSelectedUserData() {
         if (selectedUser == null || userService == null) {
             friends.clear();
@@ -322,6 +349,7 @@ public class MainController implements Observer<User> {
         refreshRequestTargets();
     }
 
+    /** Reloads the current page of friends for the selected user. */
     private void refreshFriends() {
         if (selectedUser == null) return;
         try {
@@ -342,6 +370,7 @@ public class MainController implements Observer<User> {
         }
     }
 
+    /** Reloads pending requests addressed to the selected user. */
     private void refreshIncomingRequests() {
         List<FriendRequest> requests = new ArrayList<>();
         friendRequestService.getAllRequests().stream()
@@ -351,10 +380,17 @@ public class MainController implements Observer<User> {
         incomingRequests.setAll(requests);
     }
 
+    /**
+     * Resolves a request sender's display name.
+     *
+     * @param request request whose sender name is needed
+     * @return the sender's username, or a fallback containing the sender ID
+     */
     private String senderName(FriendRequest request) {
         return usernamesById.getOrDefault(request.getSenderId(), "User " + request.getSenderId());
     }
 
+    /** Refreshes the list of users available as friend-request recipients. */
     private void refreshRequestTargets() {
         if (userService == null || selectedUser == null) {
             requestTargetCombo.getItems().clear();
@@ -376,20 +412,45 @@ public class MainController implements Observer<User> {
         }
     }
 
+    /**
+     * Replaces the contents of a JavaFX user list from an iterable source.
+     *
+     * @param target list to update
+     * @param source items to copy into the list
+     */
     private static void replaceItems(ObservableList<User> target, Iterable<User> source) {
         List<User> items = new ArrayList<>();
         source.forEach(items::add);
         target.setAll(items);
     }
 
+    /**
+     * Calculates the number of pages required to display all items.
+     *
+     * @param total total number of items
+     * @param pageSize maximum items per page
+     * @return number of pages, or zero when there are no items
+     */
     private static int pageCount(int total, int pageSize) {
         return (int) Math.ceil((double) total / pageSize);
     }
 
+    /**
+     * Formats the one-based page number and total page count for display.
+     *
+     * @param page zero-based current page index
+     * @param pageCount number of available pages
+     * @return page label, or {@code "Page 0 of 0"} when there are no pages
+     */
     private static String pageLabel(int page, int pageCount) {
         return pageCount == 0 ? "Page 0 of 0" : "Page " + (page + 1) + " of " + pageCount;
     }
 
+    /**
+     * Runs an action on the JavaFX application thread.
+     *
+     * @param action action to execute
+     */
     private static void runOnUiThread(Runnable action) {
         if (Platform.isFxApplicationThread()) action.run();
         else Platform.runLater(action);

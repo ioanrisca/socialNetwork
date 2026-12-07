@@ -38,6 +38,13 @@ public final class MessageAlert {
         showErrorMessage("Operation failed", exception.getMessage());
     }
 
+    /**
+     * Creates and displays a modal alert with a fallback for blank message text.
+     *
+     * @param type JavaFX alert type
+     * @param title alert title
+     * @param message alert body text
+     */
     private static void show(Alert.AlertType type, String title, String message) {
         Alert alert = new Alert(type);
         alert.setTitle(title);

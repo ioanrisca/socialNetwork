@@ -166,6 +166,13 @@ public class FriendRequestDbRepository implements Repository<FriendRequestId, Fr
         }
     }
 
+    /**
+     * Converts the current database row into a domain friend request.
+     *
+     * @param resultSet result row containing request data
+     * @return mapped friend request
+     * @throws SQLException if a column cannot be read
+     */
     private FriendRequest mapRequest(ResultSet resultSet) throws SQLException {
         FriendRequest request = new FriendRequest(
                 resultSet.getInt("from_id"),
@@ -175,6 +182,14 @@ public class FriendRequestDbRepository implements Repository<FriendRequestId, Fr
         return request;
     }
 
+    /**
+     * Converts a stored status value to the domain status, including the legacy
+     * {@code APPROVED} value.
+     *
+     * @param status status value read from the database
+     * @return corresponding domain status
+     * @throws IllegalArgumentException if the value is not a recognized status
+     */
     private FriendRequest.Status mapStatus(String status) {
         if ("APPROVED".equalsIgnoreCase(status)) {
             return FriendRequest.Status.ACCEPTED;
@@ -182,6 +197,13 @@ public class FriendRequestDbRepository implements Repository<FriendRequestId, Fr
         return FriendRequest.Status.valueOf(status);
     }
 
+    /**
+     * Checks required request values before database persistence.
+     *
+     * @param request request to validate
+     * @throws ValidationException if sender and receiver IDs are invalid
+     * @throws NullPointerException if status or creation date is null
+     */
     private void validate(FriendRequest request) {
         if (request.getSenderId() == null || request.getReceiverId() == null) {
             throw new ValidationException("Sender and recipient IDs cannot be null");
