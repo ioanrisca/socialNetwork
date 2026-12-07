@@ -1,3 +1,6 @@
+/**
+ * Modular entry point for the social network application.
+ */
 module socialNetwork {
     requires javafx.controls;
     requires javafx.fxml;

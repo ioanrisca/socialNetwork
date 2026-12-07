@@ -12,9 +12,9 @@ public class Pageable {
     /**
      * Constructs a new {@code Pageable} instance with validation for pagination bounds.
      *
-     * @param pageNumber the zero-based index of the requested page; must be greater than or equal to 0[cite: 2]
-     * @param pageSize   the number of items to include in a page; must be strictly greater than 0[cite: 2]
-     * @throws IllegalArgumentException if {@code pageNumber < 0} or {@code pageSize <= 0}[cite: 2]
+     * @param pageNumber the zero-based index of the requested page; must be greater than or equal to 0
+     * @param pageSize   the number of items to include in a page; must be strictly greater than 0
+     * @throws IllegalArgumentException if {@code pageNumber < 0} or {@code pageSize <= 0}
      */
     public Pageable(int pageNumber, int pageSize) {
         if (pageNumber < 0) {

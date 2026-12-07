@@ -7,7 +7,9 @@ import java.util.Objects;
  * Immutable identifier of a friend request, composed of the sender and receiver IDs.
  */
 public final class FriendRequestId implements Serializable {
+    /** ID of the user who sent the request. */
     private final Integer senderId;
+    /** ID of the user who received the request. */
     private final Integer receiverId;
 
     /**

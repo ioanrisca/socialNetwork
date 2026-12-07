@@ -134,6 +134,12 @@ public class RepositoryFactory  {
         return supplier.apply(validator);
     }
 
+    /**
+     * Reads and validates the configured page size.
+     *
+     * @return configured number of elements per page
+     * @throws RepositoryFactoryException if the property is missing or invalid
+     */
     public int getPageSize() {
         try {
             int pageSize = Integer.parseInt(properties.getProperty("repository.page.size", "3").trim());

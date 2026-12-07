@@ -16,6 +16,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Service handling the creation, response and deletion of friend requests.
+ */
 public class FriendRequestService implements Observable<FriendRequest> {
     private final Repository<Integer, User> userRepository;
     private final Repository<FriendshipId, Friendship> friendshipRepository;
@@ -23,10 +26,22 @@ public class FriendRequestService implements Observable<FriendRequest> {
     private final List<FriendRequest> requests = new ArrayList<>();
     private final ObservableSupport<FriendRequest> observable = new ObservableSupport<>();
 
+    /**
+     * Creates a friend request service with only a user repository.
+     *
+     * @param userRepository repository used to validate users
+     */
     public FriendRequestService(Repository<Integer, User> userRepository) {
         this(userRepository, null, null);
     }
 
+    /**
+     * Creates a fully configured friend request service.
+     *
+     * @param userRepository repository used to validate users
+     * @param friendshipRepository repository used to manage accepted friendships
+     * @param friendshipService service used to create accepted friendships
+     */
     public FriendRequestService(Repository<Integer, User> userRepository,
                                 Repository<FriendshipId, Friendship> friendshipRepository,
                                 FriendshipService friendshipService) {
@@ -35,6 +50,13 @@ public class FriendRequestService implements Observable<FriendRequest> {
         this.friendshipService = friendshipService;
     }
 
+    /**
+     * Sends a new pending friend request.
+     *
+     * @param senderId ID of the sending user
+     * @param receiverId ID of the receiving user
+     * @return newly created friend request
+     */
     public FriendRequest sendRequest(Integer senderId, Integer receiverId) {
         if (senderId == null || receiverId == null) {
             throw new IllegalArgumentException("Sender and receiver IDs cannot be null");
@@ -86,6 +108,14 @@ public class FriendRequestService implements Observable<FriendRequest> {
         return request;
     }
 
+    /**
+     * Records the recipient's response to a friend request.
+     *
+     * @param id composite request identifier
+     * @param responderId ID of the responding user
+     * @param status accepted or rejected status
+     * @return updated request
+     */
     public FriendRequest respondToRequest(FriendRequestId id, Integer responderId, FriendRequest.Status status) {
         Objects.requireNonNull(id, "Friend request ID cannot be null");
         Objects.requireNonNull(responderId, "Responder ID cannot be null");
@@ -95,6 +125,12 @@ public class FriendRequestService implements Observable<FriendRequest> {
         return updateRequestStatus(id, status);
     }
 
+    /**
+     * Deletes a friend request.
+     *
+     * @param id composite request identifier
+     * @return deleted request, or null if it did not exist
+     */
     public FriendRequest deleteRequest(FriendRequestId id) {
         Objects.requireNonNull(id, "Friend request ID cannot be null");
         FriendRequest request = findRequest(id);
@@ -106,6 +142,11 @@ public class FriendRequestService implements Observable<FriendRequest> {
         return request;
     }
 
+    /**
+     * Retrieves all current friend requests.
+     *
+     * @return immutable list of friend requests
+     */
     public List<FriendRequest> getAllRequests() {
         return List.copyOf(requests);
     }

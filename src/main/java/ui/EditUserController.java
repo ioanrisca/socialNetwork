@@ -7,6 +7,9 @@ import javafx.stage.Stage;
 import service.ServiceException;
 import service.UserService;
 
+/**
+ * JavaFX controller for creating or editing a user.
+ */
 public class EditUserController {
     @FXML private TextField usernameField;
     @FXML private TextField firstNameField;
@@ -15,10 +18,20 @@ public class EditUserController {
     private UserService userService;
     private User user;
 
+    /**
+     * Sets the user service used to persist changes.
+     *
+     * @param userService user service
+     */
     public void setUserService(UserService userService) {
         this.userService = userService;
     }
 
+    /**
+     * Sets the user to edit, or null when creating a new user.
+     *
+     * @param user user to edit
+     */
     public void setUser(User user) {
         this.user = user;
         if (user != null) {

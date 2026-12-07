@@ -7,9 +7,18 @@ import java.util.Objects;
  * Composite identifier of a friendship.
  */
 public final class FriendshipId implements Serializable, Comparable<FriendshipId> {
+    /** Smaller normalized user ID. */
     private final Integer idUser1;
+    /** Larger normalized user ID. */
     private final Integer idUser2;
 
+    /**
+     * Creates a normalized friendship identifier.
+     *
+     * @param idUser1 ID of the first user
+     * @param idUser2 ID of the second user
+     * @throws IllegalArgumentException if an ID is null or the IDs are equal
+     */
     public FriendshipId(Integer idUser1, Integer idUser2) {
         if (idUser1 == null || idUser2 == null) {
             throw new IllegalArgumentException("Friendship user IDs cannot be null");
@@ -26,10 +35,20 @@ public final class FriendshipId implements Serializable, Comparable<FriendshipId
         }
     }
 
+    /**
+     * Gets the first normalized user ID.
+     *
+     * @return first user ID
+     */
     public Integer getIdUser1() {
         return idUser1;
     }
 
+    /**
+     * Gets the second normalized user ID.
+     *
+     * @return second user ID
+     */
     public Integer getIdUser2() {
         return idUser2;
     }

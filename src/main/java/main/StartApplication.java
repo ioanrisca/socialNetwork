@@ -21,7 +21,16 @@ import ui.MainController;
 import java.io.IOException;
 import java.time.LocalDateTime;
 
+/**
+ * JavaFX application entry point that initializes repositories and services.
+ */
 public class StartApplication extends Application {
+    /**
+     * Starts the JavaFX application window.
+     *
+     * @param stage primary application stage
+     * @throws IOException if the FXML view cannot be loaded
+     */
     @Override
     public void start(Stage stage) throws IOException {
         RepositoryFactory factory = new RepositoryFactory();
@@ -63,6 +72,11 @@ public class StartApplication extends Application {
         stage.show();
     }
 
+    /**
+     * Launches the JavaFX application.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
         launch(args);
     }

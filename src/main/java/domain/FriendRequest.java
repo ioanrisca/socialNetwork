@@ -8,7 +8,9 @@ import java.util.Objects;
  * The sender and receiver IDs form the request's unique identifier.
  */
 public class FriendRequest extends Entity<FriendRequestId> {
+    /** Date and time when the request was created. */
     private final LocalDateTime createdAt;
+    /** Current response status of the request. */
     private Status status;
 
     /**

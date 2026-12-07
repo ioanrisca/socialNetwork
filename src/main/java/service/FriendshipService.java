@@ -72,6 +72,13 @@ public class FriendshipService extends ObservableSupport<Friendship> implements 
         }
     }
 
+    /**
+     * Creates a friendship directly from user IDs.
+     *
+     * @param user1Id first user ID
+     * @param user2Id second user ID
+     * @return created friendship
+     */
     public Friendship addFriendshipByIds(Integer user1Id, Integer user2Id) {
         if (user1Id == null || user2Id == null) {
             throw new IllegalArgumentException("User IDs cannot be null");
@@ -92,6 +99,13 @@ public class FriendshipService extends ObservableSupport<Friendship> implements 
         }
     }
 
+    /**
+     * Checks whether two users are already friends.
+     *
+     * @param user1Id first user ID
+     * @param user2Id second user ID
+     * @return true if the friendship exists
+     */
     public boolean areFriends(Integer user1Id, Integer user2Id) {
         if (user1Id == null || user2Id == null) {
             throw new IllegalArgumentException("User IDs cannot be null");
@@ -116,6 +130,12 @@ public class FriendshipService extends ObservableSupport<Friendship> implements 
         }
     }
 
+    /**
+     * Deletes a friendship by its composite identifier.
+     *
+     * @param id friendship identifier
+     * @return deleted friendship, or null if it did not exist
+     */
     public Friendship deleteFriendship(FriendshipId id) {
         if (id == null) {
             throw new IllegalArgumentException("Friendship ID cannot be null");
@@ -159,6 +179,11 @@ public class FriendshipService extends ObservableSupport<Friendship> implements 
         }
     }
 
+    /**
+     * Updates the persisted data of an existing friendship.
+     *
+     * @param friendship friendship to update
+     */
     public void updateFriendship(Friendship friendship) {
         if (friendship == null) {
             throw new IllegalArgumentException("Friendship cannot be null");

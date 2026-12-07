@@ -16,7 +16,9 @@ import java.util.Map;
  * @param <E>  the type of entity managed by the repository, extending Entity
  */
 public class InMemoryRepository<ID, E extends Entity<ID>> implements Repository<ID, E> {
+    /** Validator applied before entities are stored or updated. */
     protected final Validator<E> validator;
+    /** Entities stored by their identifiers. */
     protected Map<ID, E> entities;
 
     /**

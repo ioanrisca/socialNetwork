@@ -43,6 +43,11 @@ public class UserService extends ObservableSupport<User> implements Observable<U
         this.pageSize = pageSize;
     }
 
+    /**
+     * Sets the friendship service used by user operations.
+     *
+     * @param friendshipService friendship service
+     */
     public void setFriendshipService(FriendshipService friendshipService) {
         this.friendshipService = friendshipService;
     }
@@ -77,6 +82,14 @@ public class UserService extends ObservableSupport<User> implements Observable<U
 
     }
 
+    /**
+     * Updates an existing user's profile.
+     *
+     * @param id user ID
+     * @param username new username
+     * @param firstName new first name
+     * @param lastName new last name
+     */
     public void updateUser(Integer id, String username, String firstName, String lastName) {
         if (id == null) {
             throw new IllegalArgumentException("User ID cannot be null");
@@ -298,6 +311,7 @@ public class UserService extends ObservableSupport<User> implements Observable<U
     /**
      * Retrieves a list of all users sorted alphabetically by their last name.
      *
+     * @param filter comparator used to order users
      * @return a sorted List of User entities
      */
     public List<User> getAllUsersSorted(Comparator<User> filter) {

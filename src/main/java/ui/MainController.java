@@ -36,6 +36,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+/**
+ * JavaFX controller for the main social network view.
+ * Coordinates user, friendship, friend-request and pagination operations.
+ */
 public class MainController implements Observer<User> {
     @FXML private TableView<User> usersTable;
     @FXML private TableColumn<User, String> usernameColumn;
@@ -113,6 +117,13 @@ public class MainController implements Observer<User> {
         });
     }
 
+    /**
+     * Injects application services and registers UI observers.
+     *
+     * @param userService user management service
+     * @param friendshipService friendship management service
+     * @param friendRequestService friend-request management service
+     */
     public void setServices(UserService userService, FriendshipService friendshipService,
                             FriendRequestService friendRequestService) {
         this.userService = userService;
@@ -124,6 +135,11 @@ public class MainController implements Observer<User> {
         refreshUsers();
     }
 
+    /**
+     * Refreshes the user page after a user entity changes.
+     *
+     * @param event entity change event
+     */
     @Override
     public void update(EntityChangeEvent<User> event) {
         runOnUiThread(this::refreshUsers);
