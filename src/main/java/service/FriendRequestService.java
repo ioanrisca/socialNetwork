@@ -5,6 +5,7 @@ import domain.FriendRequestId;
 import domain.Friendship;
 import domain.FriendshipId;
 import domain.User;
+import repository.InMemoryRepository;
 import repository.Repository;
 import repository.RepositoryException;
 import util.observer.ChangeEventType;
@@ -22,8 +23,8 @@ import java.util.Objects;
 public class FriendRequestService implements Observable<FriendRequest> {
     private final Repository<Integer, User> userRepository;
     private final Repository<FriendshipId, Friendship> friendshipRepository;
+    private final Repository<FriendRequestId, FriendRequest> requestRepository;
     private final FriendshipService friendshipService;
-    private final List<FriendRequest> requests = new ArrayList<>();
     private final ObservableSupport<FriendRequest> observable = new ObservableSupport<>();
 
     /**
@@ -45,9 +46,26 @@ public class FriendRequestService implements Observable<FriendRequest> {
     public FriendRequestService(Repository<Integer, User> userRepository,
                                 Repository<FriendshipId, Friendship> friendshipRepository,
                                 FriendshipService friendshipService) {
+        this(userRepository, friendshipRepository, friendshipService,
+                new InMemoryRepository<>(request -> { }));
+    }
+
+    /**
+     * Creates a friend request service with an explicitly configured request repository.
+     *
+     * @param userRepository repository used to validate users
+     * @param friendshipRepository repository used to manage accepted friendships
+     * @param friendshipService service used to create accepted friendships
+     * @param requestRepository repository used to persist friend requests and their statuses
+     */
+    public FriendRequestService(Repository<Integer, User> userRepository,
+                                Repository<FriendshipId, Friendship> friendshipRepository,
+                                FriendshipService friendshipService,
+                                Repository<FriendRequestId, FriendRequest> requestRepository) {
         this.userRepository = Objects.requireNonNull(userRepository, "User repository cannot be null");
         this.friendshipRepository = friendshipRepository;
         this.friendshipService = friendshipService;
+        this.requestRepository = Objects.requireNonNull(requestRepository, "Friend request repository cannot be null");
     }
 
     /**
@@ -71,7 +89,7 @@ public class FriendRequestService implements Observable<FriendRequest> {
                     && friendshipRepository.findOne(new FriendshipId(senderId, receiverId)) != null) {
                 throw new ServiceException("These users are already friends");
             }
-            boolean pendingRequestExists = requests.stream()
+            boolean pendingRequestExists = allRequests().stream()
                     .anyMatch(request -> request.getStatus() == FriendRequest.Status.PENDING
                             && ((request.getSenderId().equals(senderId) && request.getReceiverId().equals(receiverId))
                             || (request.getSenderId().equals(receiverId) && request.getReceiverId().equals(senderId))));
@@ -79,7 +97,9 @@ public class FriendRequestService implements Observable<FriendRequest> {
                 throw new ServiceException("A pending friend request already exists between these users");
             }
             FriendRequest request = new FriendRequest(senderId, receiverId);
-            requests.add(request);
+            if (requestRepository.save(request) != null) {
+                throw new ServiceException("A friend request already exists between these users");
+            }
             notifyObservers(new EntityChangeEvent<>(ChangeEventType.ADD, request));
             return request;
         } catch (RepositoryException exception) {
@@ -111,6 +131,9 @@ public class FriendRequestService implements Observable<FriendRequest> {
             createFriendship(request);
         }
         request.setStatus(status);
+        if (requestRepository.update(request) != null) {
+            throw new ServiceException("Friend request could not be updated");
+        }
         notifyObservers(new EntityChangeEvent<>(ChangeEventType.UPDATE, request));
         return request;
     }
@@ -144,7 +167,7 @@ public class FriendRequestService implements Observable<FriendRequest> {
         if (request == null) {
             return null;
         }
-        requests.remove(request);
+        requestRepository.delete(id);
         notifyObservers(new EntityChangeEvent<>(ChangeEventType.DELETE, request));
         return request;
     }
@@ -155,7 +178,17 @@ public class FriendRequestService implements Observable<FriendRequest> {
      * @return immutable list of friend requests
      */
     public List<FriendRequest> getAllRequests() {
-        return List.copyOf(requests);
+        return List.copyOf(allRequests());
+    }
+
+    private List<FriendRequest> allRequests() {
+        try {
+            List<FriendRequest> allRequests = new ArrayList<>();
+            requestRepository.findAll().forEach(allRequests::add);
+            return allRequests;
+        } catch (RepositoryException exception) {
+            throw new ServiceException(exception.getMessage(), exception);
+        }
     }
 
     /**
@@ -165,10 +198,11 @@ public class FriendRequestService implements Observable<FriendRequest> {
      * @return matching request, or null when it is not present
      */
     private FriendRequest findRequest(FriendRequestId id) {
-        return requests.stream()
-                .filter(request -> request.getId().equals(id))
-                .findFirst()
-                .orElse(null);
+        try {
+            return requestRepository.findOne(id);
+        } catch (RepositoryException exception) {
+            throw new ServiceException(exception.getMessage(), exception);
+        }
     }
 
     /**

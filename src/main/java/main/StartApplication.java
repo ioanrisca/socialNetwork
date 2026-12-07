@@ -2,6 +2,8 @@ package main;
 
 import domain.Friendship;
 import domain.FriendshipId;
+import domain.FriendRequest;
+import domain.FriendRequestId;
 import domain.User;
 import domain.validators.FriendshipValidator;
 import domain.validators.UserValidator;
@@ -54,13 +56,16 @@ public class StartApplication extends Application {
         Repository<Integer, User> userRepository = factory.createUserRepository(userValidator);
         Repository<FriendshipId, Friendship> friendshipRepository =
                 factory.createFriendshipRepository(friendshipValidator);
+        Repository<FriendRequestId, FriendRequest> friendRequestRepository =
+                factory.createFriendRequestRepository();
         int pageSize = factory.getPageSize();
         UserService userService = new UserService(userRepository, friendshipRepository, pageSize);
         FriendshipService friendshipService =
                 new FriendshipService(userRepository, friendshipRepository, pageSize);
         userService.setFriendshipService(friendshipService);
         FriendRequestService friendRequestService =
-                new FriendRequestService(userRepository, friendshipRepository, friendshipService);
+                new FriendRequestService(userRepository, friendshipRepository, friendshipService,
+                        friendRequestRepository);
 
         FXMLLoader loader = new FXMLLoader(StartApplication.class.getResource("/ui/main-view.fxml"));
         Scene scene = new Scene(loader.load());

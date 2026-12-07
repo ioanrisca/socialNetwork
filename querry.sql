@@ -15,5 +15,16 @@ CREATE TABLE friendships (
     CONSTRAINT pk_friendship PRIMARY KEY (id_user1, id_user2)
 );
 
-select * from users
-select * from friendships
+-- Friend requests are retained after being approved or rejected.
+CREATE TABLE friend_requests (
+    from_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    to_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status VARCHAR(16) NOT NULL CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED')),
+    date TIMESTAMP NOT NULL,
+    CONSTRAINT chk_different_request_users CHECK (from_id != to_id),
+    CONSTRAINT pk_friend_request PRIMARY KEY (from_id, to_id)
+);
+
+SELECT * FROM users;
+SELECT * FROM friendships;
+SELECT * FROM friend_requests;

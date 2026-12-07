@@ -2,11 +2,14 @@ package repository.factory;
 
 import domain.Friendship;
 import domain.FriendshipId;
+import domain.FriendRequest;
+import domain.FriendRequestId;
 import domain.User;
 import domain.validators.Validator;
 import repository.InMemoryRepository;
 import repository.Repository;
 import repository.db.FriendshipDbRepository;
+import repository.db.FriendRequestDbRepository;
 import repository.db.UserDbRepository;
 import repository.file.FriendshipFileRepository;
 import repository.file.UserFileRepository;
@@ -132,6 +135,22 @@ public class RepositoryFactory  {
             throw new RepositoryFactoryException("Unsupported repository type: " + this.repositoryType);
         }
         return supplier.apply(validator);
+    }
+
+    /**
+     * Creates a database repository for friend requests using the configured connection.
+     *
+     * @return repository that persists requests and their response statuses
+     * @throws RepositoryFactoryException if database connection properties are missing
+     */
+    public Repository<FriendRequestId, FriendRequest> createFriendRequestRepository() {
+        String url = properties.getProperty("repository.db.url");
+        String username = properties.getProperty("repository.db.user");
+        String password = properties.getProperty("repository.db.password");
+        if (url == null || username == null || password == null) {
+            throw new RepositoryFactoryException("Missing DB properties!");
+        }
+        return new FriendRequestDbRepository(url, username, password);
     }
 
     /**

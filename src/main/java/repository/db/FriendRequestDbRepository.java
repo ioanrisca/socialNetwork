@@ -11,7 +11,6 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
@@ -101,17 +100,17 @@ public class FriendRequestDbRepository implements Repository<FriendRequestId, Fr
         validate(entity);
         String sql = "INSERT INTO friend_requests (from_id, to_id, status, date) VALUES (?, ?, ?, ?)";
         try (Connection connection = DriverManager.getConnection(url, username, password);
-             PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, entity.getSenderId());
             statement.setInt(2, entity.getReceiverId());
-            statement.setString(3, entity.getStatus().name());
+            statement.setString(3, databaseStatus(entity.getStatus()));
             statement.setTimestamp(4, Timestamp.valueOf(entity.getCreatedAt()));
             statement.executeUpdate();
             return null;
         } catch (SQLException exception) {
             if ("23505".equals(exception.getSQLState())) {
                 throw new RepositoryException(
-                        "A pending friend request already exists between these users", exception);
+                        "A friend request already exists between these users", exception);
             }
             throw new RepositoryException("Error while saving friend request", exception);
         }
@@ -133,7 +132,7 @@ public class FriendRequestDbRepository implements Repository<FriendRequestId, Fr
         String sql = "UPDATE friend_requests SET status = ? WHERE from_id = ? AND to_id = ? AND status = 'PENDING'";
         try (Connection connection = DriverManager.getConnection(url, username, password);
              PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, entity.getStatus().name());
+            statement.setString(1, databaseStatus(entity.getStatus()));
             statement.setInt(2, entity.getSenderId());
             statement.setInt(3, entity.getReceiverId());
             return statement.executeUpdate() == 0 ? entity : null;
@@ -195,6 +194,16 @@ public class FriendRequestDbRepository implements Repository<FriendRequestId, Fr
             return FriendRequest.Status.ACCEPTED;
         }
         return FriendRequest.Status.valueOf(status);
+    }
+
+    /**
+     * Maps the domain status to the status vocabulary used by the database.
+     *
+     * @param status domain status
+     * @return status value to store
+     */
+    private String databaseStatus(FriendRequest.Status status) {
+        return status == FriendRequest.Status.ACCEPTED ? "APPROVED" : status.name();
     }
 
     /**
