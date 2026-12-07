@@ -135,7 +135,11 @@ public class RepositoryFactory  {
 
     public int getPageSize() {
         try {
-            return Integer.parseInt(properties.getProperty("repository.page.size", "3").trim());
+            int pageSize = Integer.parseInt(properties.getProperty("repository.page.size", "3").trim());
+            if (pageSize <= 0) {
+                throw new RepositoryFactoryException("Repository page size must be strictly greater than 0!");
+            }
+            return pageSize;
         } catch (NumberFormatException e) {
             throw new RepositoryFactoryException("Invalid repository page size in config.properties!", e);
         }

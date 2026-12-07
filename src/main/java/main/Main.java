@@ -71,35 +71,7 @@ public class Main {
             ui.start();
         } catch (Exception e) {
             System.err.println("Error: " + e.getMessage());
-            e.printStackTrace();
         }
-
-    }
-
-    /**
-     * A demonstration method used to test and showcase the dynamic filtering
-     * capabilities of the UserRepository using functional Predicates.
-     * It tests simple conditions, composite AND/OR conditions, and static method references.
-     */
-    private static void filterPredicate(){
-        RepositoryFactory factory = new RepositoryFactory();
-        Repository<Integer, User> userRepo = factory.createUserRepository(new UserValidator());
-        Repository<Integer, Friendship> friendshipRepo = factory.createFriendshipRepository(new FriendshipValidator());
-        UserService userService = new UserService(userRepo, friendshipRepo, 5);
-        Predicate<User> Denis = UserCriteria.byFirstName("Denis");
-        List<User> gasiti = userRepo.findAll(Denis);
-        gasiti.forEach(System.out::println);
-        System.out.println();
-
-        Predicate<User> DenisandPopovici = UserCriteria.byFirstName("Denis").and(UserCriteria.byLastName("Popovici"));
-        List<User> gasitiand =  userRepo.findAll(DenisandPopovici);
-        gasitiand.forEach(System.out::println);
-        System.out.println();
-
-        Predicate<User> DenisorPopovici = UserCriteria.byFirstName("Denis").or(UserCriteria.byLastName("Popovici"));
-        List<User> gasitior =  userRepo.findAll(DenisorPopovici);
-        gasitior.forEach(System.out::println);
-        System.out.println();
 
     }
 

@@ -24,7 +24,7 @@ public class UserValidator implements Validator<User> {
 
         StringBuilder errors = new StringBuilder();
 
-        if(entity.getUsername().isBlank()){
+        if(entity.getUsername() == null || entity.getUsername().isBlank()){
             errors.append("Username is blank!");
         }
 
@@ -48,6 +48,6 @@ public class UserValidator implements Validator<User> {
      * @return {@code true} if the name is invalid, {@code false} if it begins with an uppercase letter
      */
     private boolean isNameValid(String name){
-        return name == null || !Character.isUpperCase(name.charAt(0));
+        return name == null || name.isEmpty() || !Character.isUpperCase(name.charAt(0));
     }
 }
