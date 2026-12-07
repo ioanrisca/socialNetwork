@@ -17,17 +17,37 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * PostgreSQL repository for persisting friend requests.
+ * A request is identified by the pair of sender and receiver user IDs.
+ */
 public class FriendRequestDbRepository implements Repository<FriendRequestId, FriendRequest> {
     private final String url;
     private final String username;
     private final String password;
 
+    /**
+     * Creates a friend request database repository.
+     *
+     * @param url JDBC database URL
+     * @param username database username
+     * @param password database password
+     * @throws NullPointerException if any connection parameter is null
+     */
     public FriendRequestDbRepository(String url, String username, String password) {
         this.url = Objects.requireNonNull(url, "Database URL cannot be null");
         this.username = Objects.requireNonNull(username, "Database username cannot be null");
         this.password = Objects.requireNonNull(password, "Database password cannot be null");
     }
 
+    /**
+     * Finds a friend request by its sender and receiver ID pair.
+     *
+     * @param id composite identifier of the request
+     * @return the matching request, or null if no request exists
+     * @throws IllegalArgumentException if id is null
+     * @throws repository.RepositoryException if the database operation fails
+     */
     @Override
     public FriendRequest findOne(FriendRequestId id) {
         if (id == null) throw new IllegalArgumentException("Request ID cannot be null");
@@ -44,6 +64,12 @@ public class FriendRequestDbRepository implements Repository<FriendRequestId, Fr
         }
     }
 
+    /**
+     * Retrieves all persisted friend requests ordered by creation date.
+     *
+     * @return an iterable containing all friend requests
+     * @throws repository.RepositoryException if the database operation fails
+     */
     @Override
     public Iterable<FriendRequest> findAll() {
         List<FriendRequest> requests = new ArrayList<>();
@@ -60,6 +86,15 @@ public class FriendRequestDbRepository implements Repository<FriendRequestId, Fr
         }
     }
 
+    /**
+     * Persists a new friend request.
+     *
+     * @param entity friend request to save
+     * @return null when the request is saved successfully
+     * @throws IllegalArgumentException if entity is null
+     * @throws domain.validators.ValidationException if entity data is invalid
+     * @throws repository.RepositoryException if the database operation fails
+     */
     @Override
     public FriendRequest save(FriendRequest entity) {
         if (entity == null) throw new IllegalArgumentException("Request cannot be null");
@@ -82,6 +117,15 @@ public class FriendRequestDbRepository implements Repository<FriendRequestId, Fr
         }
     }
 
+    /**
+     * Updates the status of a pending friend request.
+     *
+     * @param entity request containing the status to persist
+     * @return the entity if no pending request was updated, otherwise null
+     * @throws IllegalArgumentException if entity is null
+     * @throws domain.validators.ValidationException if entity data is invalid
+     * @throws repository.RepositoryException if the database operation fails
+     */
     @Override
     public FriendRequest update(FriendRequest entity) {
         if (entity == null) throw new IllegalArgumentException("Request cannot be null");
@@ -98,6 +142,14 @@ public class FriendRequestDbRepository implements Repository<FriendRequestId, Fr
         }
     }
 
+    /**
+     * Deletes a friend request identified by its sender and receiver IDs.
+     *
+     * @param id composite identifier of the request
+     * @return the deleted request, or null if no request existed
+     * @throws IllegalArgumentException if id is null
+     * @throws repository.RepositoryException if the database operation fails
+     */
     @Override
     public FriendRequest delete(FriendRequestId id) {
         if (id == null) throw new IllegalArgumentException("Request ID cannot be null");

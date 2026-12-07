@@ -382,7 +382,7 @@ public class UserService extends ObservableSupport<User> implements Observable<U
      *
      * @param pageNumber the zero-based page index; must be >= 0
      * @return a {@link Page} containing the users on the requested page and the total user count
-     * @throws IllegalArgumentException if pageNumber < 0 or pageSize <= 0
+     * @throws IllegalArgumentException if {@code pageNumber < 0} or {@code pageSize <= 0}
      * @throws ServiceException         if a repository error occurs
      */
     public Page<User> getUsersOnPage(int pageNumber) {

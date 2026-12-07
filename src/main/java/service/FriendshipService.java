@@ -284,7 +284,7 @@ public class FriendshipService extends ObservableSupport<Friendship> implements 
      * @param username   the username of the user whose friends are retrieved
      * @param pageNumber the zero-based page index; must be >= 0
      * @return a {@link Page} containing the user's friends on the requested page and the total friend count
-     * @throws IllegalArgumentException if pageNumber < 0 or pageSize <= 0
+     * @throws IllegalArgumentException if {@code pageNumber < 0} or {@code pageSize <= 0}
      * @throws ServiceException         if the user does not exist or a repository error occurs
      */
     public Page<User> getFriendsOnPage(String username, int pageNumber) {
