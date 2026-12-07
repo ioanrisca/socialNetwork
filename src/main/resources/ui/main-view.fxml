@@ -1,26 +1,75 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.SplitPane?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
 
 <BorderPane xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="ui.MainController"
-            prefHeight="480.0" prefWidth="720.0">
+            prefHeight="760.0" prefWidth="1100.0">
     <top>
-        <HBox alignment="CENTER_RIGHT" spacing="8.0" style="-fx-padding: 12;">
-            <Button text="Refresh users" onAction="#refreshUsers"/>
+        <HBox alignment="CENTER_LEFT" spacing="8.0" style="-fx-padding: 12;">
+            <Button text="Add" onAction="#addUser"/>
+            <Button text="Edit" onAction="#editUser"/>
+            <Button text="Delete" onAction="#deleteUser"/>
         </HBox>
     </top>
     <center>
-        <TableView fx:id="usersTable">
-            <columns>
-                <TableColumn fx:id="usernameColumn" text="Username" prefWidth="220.0"/>
-                <TableColumn fx:id="firstNameColumn" text="First name" prefWidth="220.0"/>
-                <TableColumn fx:id="lastNameColumn" text="Last name" prefWidth="220.0"/>
-            </columns>
-        </TableView>
+        <SplitPane dividerPositions="0.5">
+            <items>
+                <VBox spacing="8.0" style="-fx-padding: 10;">
+                    <Label text="Users"/>
+                    <TableView fx:id="usersTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="usernameColumn" text="Username" prefWidth="150.0"/>
+                            <TableColumn fx:id="firstNameColumn" text="First name" prefWidth="140.0"/>
+                            <TableColumn fx:id="lastNameColumn" text="Last name" prefWidth="140.0"/>
+                        </columns>
+                    </TableView>
+                    <HBox alignment="CENTER" spacing="12.0">
+                        <Button fx:id="previousUsersButton" text="Previous" onAction="#previousUsersPage"/>
+                        <Label fx:id="usersPageLabel" text="Page 0 of 0"/>
+                        <Button fx:id="nextUsersButton" text="Next" onAction="#nextUsersPage"/>
+                    </HBox>
+                </VBox>
+                <VBox spacing="8.0" style="-fx-padding: 10;">
+                    <Label text="Selected user's friends"/>
+                    <TableView fx:id="friendsTable" prefHeight="180.0">
+                        <columns>
+                            <TableColumn fx:id="friendUsernameColumn" text="Username" prefWidth="150.0"/>
+                            <TableColumn fx:id="friendFirstNameColumn" text="First name" prefWidth="140.0"/>
+                            <TableColumn fx:id="friendLastNameColumn" text="Last name" prefWidth="140.0"/>
+                        </columns>
+                    </TableView>
+                    <HBox alignment="CENTER" spacing="12.0">
+                        <Button fx:id="previousFriendsButton" text="Previous" onAction="#previousFriendsPage"/>
+                        <Label fx:id="friendsPageLabel" text="Page 0 of 0"/>
+                        <Button fx:id="nextFriendsButton" text="Next" onAction="#nextFriendsPage"/>
+                    </HBox>
+                    <Label text="Incoming friend requests"/>
+                    <TableView fx:id="requestsTable" prefHeight="150.0">
+                        <columns>
+                            <TableColumn fx:id="requestSenderColumn" text="From" prefWidth="150.0"/>
+                            <TableColumn fx:id="requestDateColumn" text="Date" prefWidth="280.0"/>
+                        </columns>
+                    </TableView>
+                    <HBox spacing="8.0">
+                        <Button fx:id="acceptRequestButton" text="Accept" onAction="#acceptFriendRequest"/>
+                        <Button fx:id="rejectRequestButton" text="Reject" onAction="#rejectFriendRequest"/>
+                    </HBox>
+                    <Label text="Send a friend request"/>
+                    <HBox spacing="8.0">
+                        <ComboBox fx:id="requestTargetCombo" promptText="Choose a user" HBox.hgrow="ALWAYS"/>
+                        <Button text="Send request" onAction="#sendFriendRequest"/>
+                    </HBox>
+                </VBox>
+            </items>
+        </SplitPane>
     </center>
 </BorderPane>

@@ -59,7 +59,14 @@ public class FriendshipService extends ObservableSupport<Friendship> implements 
                     .filter(u -> u.getUsername().equals(username2))
                     .findFirst().orElseThrow(() -> new ServiceException("User with this username does not exists!"));
 
-            addFriendshipByIds(user1.getId(), user2.getId());
+            Friendship friendship = new Friendship(user1.getId(), user2.getId());
+            for (Friendship f : friendshipRepository.findAll()) {
+                if (f.getIdUser1().equals(friendship.getIdUser1()) && f.getIdUser2().equals(friendship.getIdUser2())) {
+                    throw new ServiceException("Friendship already exists!");
+                }
+            }
+            friendshipRepository.save(friendship);
+            notifyObservers(new EntityChangeEvent<>(ChangeEventType.ADD, friendship));
         } catch (RepositoryException | IllegalArgumentException | ValidationException e) {
             throw new ServiceException(e.getMessage(), e);
         }
@@ -70,6 +77,9 @@ public class FriendshipService extends ObservableSupport<Friendship> implements 
             throw new IllegalArgumentException("User IDs cannot be null");
         }
         try {
+            if (userRepository.findOne(user1Id) == null || userRepository.findOne(user2Id) == null) {
+                throw new ServiceException("Both users must exist before creating a friendship");
+            }
             Friendship friendship = new Friendship(user1Id, user2Id);
             if (friendshipRepository.findOne(friendship.getId()) != null) {
                 throw new ServiceException("Friendship already exists!");
@@ -77,8 +87,19 @@ public class FriendshipService extends ObservableSupport<Friendship> implements 
             friendshipRepository.save(friendship);
             notifyObservers(new EntityChangeEvent<>(ChangeEventType.ADD, friendship));
             return friendship;
-        } catch (RepositoryException | IllegalArgumentException | ValidationException e) {
-            throw new ServiceException(e.getMessage(), e);
+        } catch (RepositoryException | IllegalArgumentException | ValidationException exception) {
+            throw new ServiceException(exception.getMessage(), exception);
+        }
+    }
+
+    public boolean areFriends(Integer user1Id, Integer user2Id) {
+        if (user1Id == null || user2Id == null) {
+            throw new IllegalArgumentException("User IDs cannot be null");
+        }
+        try {
+            return friendshipRepository.findOne(new FriendshipId(user1Id, user2Id)) != null;
+        } catch (RepositoryException exception) {
+            throw new ServiceException(exception.getMessage(), exception);
         }
     }
 

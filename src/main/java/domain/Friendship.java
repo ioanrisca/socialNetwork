@@ -96,7 +96,7 @@ public class Friendship extends Entity<FriendshipId> {
      */
     @Override
     public String toString() {
-        return "Friendship{" +
+        return "Prietenie{" +
                 "id: " + getId() +
                 "| User1: " + idUser1 +
                 "| User2: " + idUser2 +

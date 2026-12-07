@@ -63,7 +63,6 @@ public class InMemoryRepository<ID, E extends Entity<ID>> implements Repository<
      * @throws ValidationException if the entity fails domain validation rules
      */
     @Override
-    @SuppressWarnings("unchecked")
     public E save(E entity) {
         if (entity == null){
             throw new RepositoryException("Entity must not be null!");
@@ -89,7 +88,7 @@ public class InMemoryRepository<ID, E extends Entity<ID>> implements Repository<
                     .anyMatch(existing -> existing.getUsername() != null
                             && existing.getUsername().equals(user.getUsername()));
             if (usernameExists) {
-                throw new RepositoryException("A user with this username already exists!");
+                throw new RepositoryException("Un utilizator cu acest username exista deja!");
             }
         }
 

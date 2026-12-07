@@ -208,8 +208,8 @@ public class ConsoleUI {
         System.out.print("First name: ");
         String lastname = scanner.nextLine();
         Predicate<User> Name = UserCriteria.byFirstName(lastname);
-        List<User> matchingUsers = userService.filterUser(Name);
-        matchingUsers.forEach(System.out::println);
+        List<User> gasiti = userService.filterUser(Name);
+        gasiti.forEach(System.out::println);
         System.out.println();
     }
 

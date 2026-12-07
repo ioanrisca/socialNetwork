@@ -2,13 +2,11 @@ package repository.factory;
 
 import domain.Friendship;
 import domain.FriendshipId;
-import domain.FriendRequest;
 import domain.User;
 import domain.validators.Validator;
 import repository.InMemoryRepository;
 import repository.Repository;
 import repository.db.FriendshipDbRepository;
-import repository.db.FriendRequestDbRepository;
 import repository.db.UserDbRepository;
 import repository.file.FriendshipFileRepository;
 import repository.file.UserFileRepository;
@@ -71,7 +69,7 @@ public class RepositoryFactory  {
         userRepoMap.put(RepositoryType.MEMORY, InMemoryRepository::new);
 
         userRepoMap.put(RepositoryType.FILE, validator -> {
-            String filePath = properties.getProperty("repository.file.users");
+            String filePath = properties.getProperty("repository.file.utilizatori");
             if (filePath == null || filePath.trim().isEmpty()) throw new RepositoryFactoryException("Empty file path!");
             return new UserFileRepository(validator, filePath);
         });
@@ -92,7 +90,7 @@ public class RepositoryFactory  {
         friendshipRepoMap.put(RepositoryType.MEMORY, InMemoryRepository::new);  //referinta la constructor
 
         friendshipRepoMap.put(RepositoryType.FILE, validator -> {
-            String filePath = properties.getProperty("repository.file.friendships");
+            String filePath = properties.getProperty("repository.file.prietenii");
             if (filePath == null || filePath.trim().isEmpty()) throw new RepositoryFactoryException("Empty file path!");
             return new FriendshipFileRepository(validator, filePath);
         });
@@ -134,20 +132,6 @@ public class RepositoryFactory  {
             throw new RepositoryFactoryException("Unsupported repository type: " + this.repositoryType);
         }
         return supplier.apply(validator);
-    }
-
-    public Repository<Long, FriendRequest> createFriendRequestRepository() {
-        if (repositoryType != RepositoryType.DATABASE) {
-            throw new RepositoryFactoryException(
-                    "Friend request persistence is only configured for the DATABASE repository type");
-        }
-        String url = properties.getProperty("repository.db.url");
-        String username = properties.getProperty("repository.db.user");
-        String password = properties.getProperty("repository.db.password");
-        if (url == null || username == null || password == null) {
-            throw new RepositoryFactoryException("Missing DB properties!");
-        }
-        return new FriendRequestDbRepository(url, username, password);
     }
 
     public int getPageSize() {

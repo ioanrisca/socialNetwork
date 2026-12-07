@@ -40,7 +40,7 @@ public class UserFileRepository extends AbstractFileRepository<Integer, User> {
                 .anyMatch(u -> u.getUsername().equals(entity.getUsername()));
 
         if (usernameExists) {
-            throw new RepositoryException("A user with this username already exists!");
+            throw new RepositoryException("Un utilizator cu acest username există deja!");
         }
 
         if (entity.getId() == null) {

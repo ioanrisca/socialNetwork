@@ -55,7 +55,7 @@ public class Main {
             Validator<Friendship> fbaseValidator = new FriendshipValidator();
             Validator<Friendship> fcustomRule = friendship ->{
                 if(friendship.getDateFrom().isBefore(LocalDateTime.parse("1990-01-01T00:00:00"))) {
-                    throw new ValidationException("Friendship date must not be older than 1990!");
+                    throw new ValidationException("Friendship date must not pe older that 1990!");
                 }
                 if(friendship.getDateFrom().isAfter(LocalDateTime.now())) {
                     throw new ValidationException("Friendship date must not be in the future!");
