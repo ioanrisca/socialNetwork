@@ -8,9 +8,14 @@ public class FriendRequest extends Entity<FriendRequestId> {
     private Status status;
 
     public FriendRequest(Integer senderId, Integer receiverId) {
+        this(senderId, receiverId, LocalDateTime.now(), Status.PENDING);
+    }
+
+    public FriendRequest(Integer senderId, Integer receiverId,
+                         LocalDateTime createdAt, Status status) {
         this.id = new FriendRequestId(senderId, receiverId);
-        this.createdAt = LocalDateTime.now();
-        this.status = Status.PENDING;
+        this.createdAt = Objects.requireNonNull(createdAt, "Request date cannot be null");
+        this.status = Objects.requireNonNull(status, "Request status cannot be null");
     }
 
     public Integer getSenderId() {
