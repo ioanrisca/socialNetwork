@@ -133,7 +133,7 @@ public class User extends Entity<Integer> {
      */
     @Override
     public String toString() {
-        return "Utilizator{" +
+        return "User{" +
                 "username: " + username +
                 "| firstname: " + firstname +
                 "| lastname: " + lastname + "}";

@@ -1,6 +1,7 @@
 package repository;
 
 import domain.Entity;
+import domain.User;
 import domain.validators.ValidationException;
 import domain.validators.Validator;
 
@@ -66,6 +67,30 @@ public class InMemoryRepository<ID, E extends Entity<ID>> implements Repository<
     public E save(E entity) {
         if (entity == null){
             throw new RepositoryException("Entity must not be null!");
+        }
+
+        if (entity.getId() == null) {
+            if (entity instanceof User) {
+                int nextId = entities.keySet().stream()
+                        .filter(key -> key instanceof Integer)
+                        .map(key -> (Integer) key)
+                        .max(Integer::compareTo)
+                        .orElse(0) + 1;
+                entity.setId((ID) Integer.valueOf(nextId));
+            } else {
+                throw new RepositoryException("Entity ID must not be null!");
+            }
+        }
+
+        if (entity instanceof User user) {
+            boolean usernameExists = entities.values().stream()
+                    .filter(existing -> existing instanceof User)
+                    .map(existing -> (User) existing)
+                    .anyMatch(existing -> existing.getUsername() != null
+                            && existing.getUsername().equals(user.getUsername()));
+            if (usernameExists) {
+                throw new RepositoryException("A user with this username already exists!");
+            }
         }
 
         validator.validate(entity);

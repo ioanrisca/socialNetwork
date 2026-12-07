@@ -10,6 +10,10 @@ import repository.Repository;
 import repository.RepositoryException;
 import util.Page;
 import util.Pageable;
+import util.observer.ChangeEventType;
+import util.observer.EntityChangeEvent;
+import util.observer.Observable;
+import util.observer.ObservableSupport;
 
 import java.util.Comparator;
 import java.util.List;
@@ -19,7 +23,7 @@ import java.util.stream.StreamSupport;
 /**
  * Service class that handles business logic and interactions regarding Friendship relationships.
  */
-public class FriendshipService {
+public class FriendshipService extends ObservableSupport<Friendship> implements Observable<Friendship> {
     private final Repository<Integer, User> userRepository;
     private final Repository<FriendshipId, Friendship> friendshipRepository;
     private final int pageSize;
@@ -55,13 +59,24 @@ public class FriendshipService {
                     .filter(u -> u.getUsername().equals(username2))
                     .findFirst().orElseThrow(() -> new ServiceException("User with this username does not exists!"));
 
-            Friendship friendship = new Friendship(user1.getId(), user2.getId());
-            for (Friendship f : friendshipRepository.findAll()) {
-                if (f.getIdUser1().equals(friendship.getIdUser1()) && f.getIdUser2().equals(friendship.getIdUser2())) {
-                    throw new ServiceException("Friendship already exists!");
-                }
+            addFriendshipByIds(user1.getId(), user2.getId());
+        } catch (RepositoryException | IllegalArgumentException | ValidationException e) {
+            throw new ServiceException(e.getMessage(), e);
+        }
+    }
+
+    public Friendship addFriendshipByIds(Integer user1Id, Integer user2Id) {
+        if (user1Id == null || user2Id == null) {
+            throw new IllegalArgumentException("User IDs cannot be null");
+        }
+        try {
+            Friendship friendship = new Friendship(user1Id, user2Id);
+            if (friendshipRepository.findOne(friendship.getId()) != null) {
+                throw new ServiceException("Friendship already exists!");
             }
             friendshipRepository.save(friendship);
+            notifyObservers(new EntityChangeEvent<>(ChangeEventType.ADD, friendship));
+            return friendship;
         } catch (RepositoryException | IllegalArgumentException | ValidationException e) {
             throw new ServiceException(e.getMessage(), e);
         }
@@ -74,10 +89,21 @@ public class FriendshipService {
      */
     private void removeFriendshipById(FriendshipId id){
         try {
-            friendshipRepository.delete(id);
+            deleteFriendship(id);
         } catch (RepositoryException | IllegalArgumentException e) {
             throw new ServiceException(e.getMessage(), e);
         }
+    }
+
+    public Friendship deleteFriendship(FriendshipId id) {
+        if (id == null) {
+            throw new IllegalArgumentException("Friendship ID cannot be null");
+        }
+        Friendship deleted = friendshipRepository.delete(id);
+        if (deleted != null) {
+            notifyObservers(new EntityChangeEvent<>(ChangeEventType.DELETE, deleted));
+        }
+        return deleted;
     }
 
     /**
@@ -109,6 +135,22 @@ public class FriendshipService {
             removeFriendshipById(idToRemove);
         } else {
             throw  new ServiceException("Friendship not found!");
+        }
+    }
+
+    public void updateFriendship(Friendship friendship) {
+        if (friendship == null) {
+            throw new IllegalArgumentException("Friendship cannot be null");
+        }
+        try {
+            Friendship existing = friendshipRepository.findOne(friendship.getId());
+            if (existing == null) {
+                throw new ServiceException("Friendship not found!");
+            }
+            friendshipRepository.update(friendship);
+            notifyObservers(new EntityChangeEvent<>(ChangeEventType.UPDATE, friendship));
+        } catch (RepositoryException | IllegalArgumentException | ValidationException exception) {
+            throw new ServiceException(exception.getMessage(), exception);
         }
     }
 

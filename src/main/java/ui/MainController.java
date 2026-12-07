@@ -1,6 +1,7 @@
 package ui;
 
 import domain.User;
+import service.FriendRequestService;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.TableColumn;
@@ -8,7 +9,6 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 import service.ServiceException;
 import service.FriendshipService;
-import service.FriendRequestService;
 import service.UserService;
 
 import java.util.ArrayList;

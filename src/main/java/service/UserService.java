@@ -10,6 +10,10 @@ import repository.Repository;
 import repository.RepositoryException;
 import util.Page;
 import util.Pageable;
+import util.observer.ChangeEventType;
+import util.observer.EntityChangeEvent;
+import util.observer.Observable;
+import util.observer.ObservableSupport;
 
 import java.util.*;
 import java.util.function.Predicate;
@@ -20,10 +24,11 @@ import java.util.stream.StreamSupport;
  * Service class responsible for handling business logic regarding User entities
  * and graph analysis of community networks.
  */
-public class UserService {
+public class UserService extends ObservableSupport<User> implements Observable<User> {
     private final Repository<Integer, User> userRepository;
     private final Repository<FriendshipId, Friendship> friendshipRepository;
     private final int pageSize;
+    private FriendshipService friendshipService;
 
     /**
      * Constructs a new UserService with the required repositories.
@@ -36,6 +41,10 @@ public class UserService {
         this.userRepository = userRepository;
         this.friendshipRepository = friendshipRepository;
         this.pageSize = pageSize;
+    }
+
+    public void setFriendshipService(FriendshipService friendshipService) {
+        this.friendshipService = friendshipService;
     }
 
     /**
@@ -60,11 +69,36 @@ public class UserService {
             if(userRepository.save(user) != null ){
                 throw new ServiceException("User with this username already exists!");
             }
+            notifyObservers(new EntityChangeEvent<>(ChangeEventType.ADD, user));
 
         } catch (RepositoryException | ValidationException | IllegalArgumentException e){
             throw new ServiceException(e.getMessage());
         }
 
+    }
+
+    public void updateUser(Integer id, String username, String firstName, String lastName) {
+        if (id == null) {
+            throw new IllegalArgumentException("User ID cannot be null");
+        }
+        User user = new User(username, firstName, lastName);
+        user.setId(id);
+        try {
+            User existing = userRepository.findOne(id);
+            if (existing == null) {
+                throw new ServiceException("User not found");
+            }
+            boolean usernameTaken = StreamSupport.stream(userRepository.findAll().spliterator(), false)
+                    .anyMatch(other -> !other.getId().equals(id)
+                            && Objects.equals(other.getUsername(), username));
+            if (usernameTaken) {
+                throw new ServiceException("User with this username already exists!");
+            }
+            userRepository.update(user);
+            notifyObservers(new EntityChangeEvent<>(ChangeEventType.UPDATE, user));
+        } catch (RepositoryException | ValidationException | IllegalArgumentException exception) {
+            throw new ServiceException(exception.getMessage(), exception);
+        }
     }
 
     /**
@@ -84,8 +118,12 @@ public class UserService {
                     .map(Friendship::getId)
                     .toList();
 
-            friendships.forEach(this::removeFriendshipById);  //instanta a unui obiect anume
-            return userRepository.delete(user.getId());
+            friendships.forEach(this::removeFriendshipById);
+            User deletedUser = userRepository.delete(user.getId());
+            if (deletedUser != null) {
+                notifyObservers(new EntityChangeEvent<>(ChangeEventType.DELETE, deletedUser));
+            }
+            return deletedUser;
         } catch (RepositoryException | ValidationException | IllegalArgumentException e){
             throw new ServiceException(e.getMessage());
         }
@@ -97,6 +135,10 @@ public class UserService {
      * @param id the unique identifier of the friendship to delete
      */
     private void removeFriendshipById(FriendshipId id){
+            if (friendshipService != null) {
+                friendshipService.deleteFriendship(id);
+                return;
+            }
             friendshipRepository.delete(id);
         }
 

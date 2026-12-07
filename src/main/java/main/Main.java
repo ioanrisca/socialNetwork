@@ -8,9 +8,12 @@ import domain.validators.FriendshipValidator;
 import domain.validators.UserValidator;
 import domain.validators.ValidationException;
 import domain.validators.Validator;
+import repository.RepositoryException;
+import repository.factory.RepositoryFactoryException;
 import repository.Repository;
 import repository.factory.RepositoryFactory;
 import service.FriendshipService;
+import service.ServiceException;
 import service.UserService;
 import ui.ConsoleUI;
 
@@ -52,7 +55,7 @@ public class Main {
             Validator<Friendship> fbaseValidator = new FriendshipValidator();
             Validator<Friendship> fcustomRule = friendship ->{
                 if(friendship.getDateFrom().isBefore(LocalDateTime.parse("1990-01-01T00:00:00"))) {
-                    throw new ValidationException("Friendship date must not pe older that 1990!");
+                    throw new ValidationException("Friendship date must not be older than 1990!");
                 }
                 if(friendship.getDateFrom().isAfter(LocalDateTime.now())) {
                     throw new ValidationException("Friendship date must not be in the future!");
@@ -67,10 +70,12 @@ public class Main {
 
             UserService userService = new UserService(userRepo, friendshipRepo, pageSize);
             FriendshipService friendshipService = new FriendshipService(userRepo, friendshipRepo,  pageSize);
+            userService.setFriendshipService(friendshipService);
 
             ConsoleUI ui = new ConsoleUI(userService, friendshipService);
             ui.start();
-        } catch (Exception e) {
+        } catch (ValidationException | RepositoryException | IllegalArgumentException
+                 | RepositoryFactoryException | ServiceException e) {
             System.err.println("Error: " + e.getMessage());
         }
 
