@@ -2,6 +2,7 @@ package repository.db;
 
 import domain.FriendRequest;
 import domain.FriendRequestId;
+import domain.RequestStatus;
 import domain.validators.ValidationException;
 import repository.Repository;
 import repository.RepositoryException;
@@ -189,11 +190,11 @@ public class FriendRequestDbRepository implements Repository<FriendRequestId, Fr
      * @return corresponding domain status
      * @throws IllegalArgumentException if the value is not a recognized status
      */
-    private FriendRequest.Status mapStatus(String status) {
+    private RequestStatus mapStatus(String status) {
         if ("APPROVED".equalsIgnoreCase(status)) {
-            return FriendRequest.Status.ACCEPTED;
+            return RequestStatus.APPROVED;
         }
-        return FriendRequest.Status.valueOf(status);
+        return RequestStatus.valueOf(status);
     }
 
     /**
@@ -202,8 +203,8 @@ public class FriendRequestDbRepository implements Repository<FriendRequestId, Fr
      * @param status domain status
      * @return status value to store
      */
-    private String databaseStatus(FriendRequest.Status status) {
-        return status == FriendRequest.Status.ACCEPTED ? "APPROVED" : status.name();
+    private String databaseStatus(RequestStatus status) {
+        return status == RequestStatus.APPROVED ? "APPROVED" : status.name();
     }
 
     /**

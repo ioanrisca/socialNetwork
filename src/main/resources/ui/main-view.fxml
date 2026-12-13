@@ -18,6 +18,7 @@
             <Button text="Add" onAction="#addUser"/>
             <Button text="Edit" onAction="#editUser"/>
             <Button text="Delete" onAction="#deleteUser"/>
+            <Button text="Reports" onAction="#handleOpenReports"/>
         </HBox>
     </top>
     <center>

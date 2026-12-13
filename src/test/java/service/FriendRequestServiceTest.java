@@ -1,77 +1,103 @@
 package service;
 
-import domain.FriendRequest;
-import domain.FriendRequestId;
-import domain.Friendship;
-import domain.FriendshipId;
-import domain.User;
-import domain.validators.FriendshipValidator;
-import domain.validators.UserValidator;
+import domain.*;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import repository.InMemoryRepository;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import repository.Repository;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+/**
+ * Unit tests for {@link FriendRequestService} using JUnit 5 and Mockito.
+ */
+@ExtendWith(MockitoExtension.class)
 class FriendRequestServiceTest {
-    @Test
-    void acceptedRequestRemainsPersistedAfterFriendshipIsCreated() {
-        TestContext context = new TestContext();
-        FriendRequest request = context.service.sendRequest(context.sender.getId(), context.receiver.getId());
 
-        context.service.respondToRequest(
-                request.getId(), context.receiver.getId(), FriendRequest.Status.ACCEPTED);
+    @Mock
+    private Repository<FriendRequestId, FriendRequest> requestRepository;
 
-        FriendRequest persisted = context.requestRepository.findOne(request.getId());
-        assertNotNull(persisted);
-        assertEquals(FriendRequest.Status.ACCEPTED, persisted.getStatus());
-        assertNotNull(context.friendshipRepository.findOne(
-                new FriendshipId(context.sender.getId(), context.receiver.getId())));
+    @Mock
+    private Repository<Integer, User> userRepository;
 
-        FriendRequestService restartedService = context.createService();
-        List<FriendRequest> requests = restartedService.getAllRequests();
-        assertEquals(1, requests.size());
-        assertEquals(FriendRequest.Status.ACCEPTED, requests.get(0).getStatus());
+    @Mock
+    private Repository<FriendshipId, Friendship> friendshipRepository;
+
+    @Mock
+    private FriendshipService friendshipService;
+
+    private FriendRequestService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new FriendRequestService(
+                userRepository,
+                friendshipRepository,
+                friendshipService,
+                requestRepository
+        );
     }
 
     @Test
-    void rejectedRequestRemainsPersisted() {
-        TestContext context = new TestContext();
-        FriendRequest request = context.service.sendRequest(context.sender.getId(), context.receiver.getId());
-
-        context.service.respondToRequest(
-                request.getId(), context.receiver.getId(), FriendRequest.Status.REJECTED);
-
-        FriendRequest persisted = context.requestRepository.findOne(request.getId());
-        assertNotNull(persisted);
-        assertEquals(FriendRequest.Status.REJECTED, persisted.getStatus());
+    void sendRequest_toSelf_throwsException() {
+        assertThrows(ServiceException.class, () -> service.sendRequest(1, 1));
+        verify(requestRepository, never()).save(any());
     }
 
-    private static class TestContext {
-        private final Repository<Integer, User> userRepository =
-                new InMemoryRepository<>(new UserValidator());
-        private final Repository<FriendshipId, Friendship> friendshipRepository =
-                new InMemoryRepository<>(new FriendshipValidator());
-        private final Repository<FriendRequestId, FriendRequest> requestRepository =
-                new InMemoryRepository<>(request -> { });
-        private final User sender = saveUser("sender");
-        private final User receiver = saveUser("receiver");
-        private final FriendshipService friendshipService =
-                new FriendshipService(userRepository, friendshipRepository, 10);
-        private final FriendRequestService service = createService();
+    @Test
+    void sendRequest_duplicatePendingRequest_throwsException() {
+        User u1 = new User("ana", "Ana", "Pop");
+        u1.setId(1);
+        User u2 = new User("ion", "Ion", "Ionescu");
+        u2.setId(2);
 
-        private User saveUser(String username) {
-            User user = new User(username, "First", "Last");
-            userRepository.save(user);
-            return user;
-        }
+        FriendRequest existingPending = new FriendRequest(1, 2);
+        existingPending.setStatus(RequestStatus.PENDING);
 
-        private FriendRequestService createService() {
-            return new FriendRequestService(
-                    userRepository, friendshipRepository, friendshipService, requestRepository);
-        }
+        when(userRepository.findOne(1)).thenReturn(u1);
+        when(userRepository.findOne(2)).thenReturn(u2);
+        when(requestRepository.findAll()).thenReturn(List.of(existingPending));
+
+        assertThrows(ServiceException.class, () -> service.sendRequest(1, 2));
+        verify(requestRepository, never()).save(any());
+    }
+
+    @Test
+    void respondToRequest_approve_updatesStatusAndSavesFriendship() {
+        FriendRequest pending = new FriendRequest(1, 2);
+        pending.setId(new FriendRequestId(1, 2));
+        pending.setStatus(RequestStatus.PENDING);
+
+        when(requestRepository.findOne(new FriendRequestId(1, 2))).thenReturn(pending);
+
+        service.respondToRequest(new FriendRequestId(1, 2), 2, RequestStatus.APPROVED);
+
+        assertEquals(RequestStatus.APPROVED, pending.getStatus());
+        verify(requestRepository).update(pending);
+        verify(friendshipService).addFriendshipByIds(1, 2);
+    }
+
+    @Test
+    void respondToRequest_reject_updatesStatusAndDoesNotSaveFriendship() {
+        FriendRequest pending = new FriendRequest(1, 2);
+        pending.setId(new FriendRequestId(1, 2));
+        pending.setStatus(RequestStatus.PENDING);
+
+        when(requestRepository.findOne(new FriendRequestId(1, 2))).thenReturn(pending);
+
+        service.respondToRequest(new FriendRequestId(1, 2), 2, RequestStatus.REJECTED);
+
+        assertEquals(RequestStatus.REJECTED, pending.getStatus());
+        verify(requestRepository).update(pending);
+        verify(friendshipService, never()).addFriendshipByIds(any(), any());
     }
 }

@@ -11,7 +11,7 @@ public class FriendRequest extends Entity<FriendRequestId> {
     /** Date and time when the request was created. */
     private final LocalDateTime createdAt;
     /** Current response status of the request. */
-    private Status status;
+    private RequestStatus status;
 
     /**
      * Creates a new pending friend request with the current creation date.
@@ -21,7 +21,7 @@ public class FriendRequest extends Entity<FriendRequestId> {
      * @throws IllegalArgumentException if an ID is null or both IDs are equal
      */
     public FriendRequest(Integer senderId, Integer receiverId) {
-        this(senderId, receiverId, LocalDateTime.now(), Status.PENDING);
+        this(senderId, receiverId, LocalDateTime.now(), RequestStatus.PENDING);
     }
 
     /**
@@ -36,7 +36,7 @@ public class FriendRequest extends Entity<FriendRequestId> {
      * @throws NullPointerException if the creation date or status is null
      */
     public FriendRequest(Integer senderId, Integer receiverId,
-                         LocalDateTime createdAt, Status status) {
+                         LocalDateTime createdAt, RequestStatus status) {
         this.id = new FriendRequestId(senderId, receiverId);
         this.createdAt = Objects.requireNonNull(createdAt, "Request date cannot be null");
         this.status = Objects.requireNonNull(status, "Request status cannot be null");
@@ -74,7 +74,7 @@ public class FriendRequest extends Entity<FriendRequestId> {
      *
      * @return request status
      */
-    public Status getStatus() {
+    public RequestStatus getStatus() {
         return status;
     }
 
@@ -84,19 +84,7 @@ public class FriendRequest extends Entity<FriendRequestId> {
      * @param status new request status
      * @throws NullPointerException if status is null
      */
-    public void setStatus(Status status) {
+    public void setStatus(RequestStatus status) {
         this.status = Objects.requireNonNull(status, "Request status cannot be null");
-    }
-
-    /**
-     * Possible states of a friend request.
-     */
-    public enum Status {
-        /** The request is waiting for a response. */
-        PENDING,
-        /** The receiver accepted the request. */
-        ACCEPTED,
-        /** The receiver rejected the request. */
-        REJECTED
     }
 }

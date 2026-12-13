@@ -1,12 +1,14 @@
 package ui;
 
 import domain.FriendRequest;
+import domain.RequestStatus;
 import domain.User;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -62,6 +64,7 @@ public class MainController implements Observer<User> {
     @FXML private ComboBox<User> requestTargetCombo;
     @FXML private Button acceptRequestButton;
     @FXML private Button rejectRequestButton;
+    @FXML private Button reportsButton;
 
     private final ObservableList<User> users = FXCollections.observableArrayList();
     private final ObservableList<User> friends = FXCollections.observableArrayList();
@@ -280,13 +283,13 @@ public class MainController implements Observer<User> {
     /** Accepts the currently selected incoming friend request. */
     @FXML
     private void acceptFriendRequest() {
-        respondToSelectedRequest(FriendRequest.Status.ACCEPTED);
+        respondToSelectedRequest(RequestStatus.APPROVED);
     }
 
     /** Rejects the currently selected incoming friend request. */
     @FXML
     private void rejectFriendRequest() {
-        respondToSelectedRequest(FriendRequest.Status.REJECTED);
+        respondToSelectedRequest(RequestStatus.REJECTED);
     }
 
     /**
@@ -294,7 +297,7 @@ public class MainController implements Observer<User> {
      *
      * @param status response to apply to the selected request
      */
-    private void respondToSelectedRequest(FriendRequest.Status status) {
+    private void respondToSelectedRequest(RequestStatus status) {
         FriendRequest request = requestsTable.getSelectionModel().getSelectedItem();
         if (selectedUser == null || request == null) {
             MessageAlert.showErrorMessage("Friend request", "Select an incoming request first.");
@@ -378,7 +381,7 @@ public class MainController implements Observer<User> {
         List<FriendRequest> requests = new ArrayList<>();
         friendRequestService.getAllRequests().stream()
                 .filter(request -> request.getReceiverId().equals(selectedUser.getId()))
-                .filter(request -> request.getStatus() == FriendRequest.Status.PENDING)
+                .filter(request -> request.getStatus() == RequestStatus.PENDING)
                 .forEach(requests::add);
         incomingRequests.setAll(requests);
     }
@@ -457,5 +460,32 @@ public class MainController implements Observer<User> {
     private static void runOnUiThread(Runnable action) {
         if (Platform.isFxApplicationThread()) action.run();
         else Platform.runLater(action);
+    }
+
+    @FXML
+    private void handleOpenReports() {
+        User selectedUser = usersTable.getSelectionModel().getSelectedItem();
+        if (selectedUser == null) {
+            MessageAlert.showErrorMessage("Selection Required", "Please select a user first to view reports.");
+            return;
+        }
+
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/ui/reports-view.fxml"));
+            Parent root = loader.load();
+
+            Stage stage = new Stage();
+            stage.setTitle("Reports - " + selectedUser.getUsername());
+            stage.initOwner(usersTable.getScene().getWindow());
+            stage.initModality(Modality.WINDOW_MODAL);
+            stage.setScene(new Scene(root));
+
+            ReportsController controller = loader.getController();
+            controller.setService(reportService, selectedUser, stage);
+
+            stage.show();
+        } catch (IOException e) {
+            MessageAlert.showErrorMessage("Error", "Could not open reports window: " + e.getMessage());
+        }
     }
 }

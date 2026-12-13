@@ -4,6 +4,7 @@ import domain.FriendRequest;
 import domain.FriendRequestId;
 import domain.Friendship;
 import domain.FriendshipId;
+import domain.RequestStatus;
 import domain.User;
 import repository.InMemoryRepository;
 import repository.Repository;
@@ -90,7 +91,7 @@ public class FriendRequestService implements Observable<FriendRequest> {
                 throw new ServiceException("These users are already friends");
             }
             boolean pendingRequestExists = allRequests().stream()
-                    .anyMatch(request -> request.getStatus() == FriendRequest.Status.PENDING
+                    .anyMatch(request -> request.getStatus() == RequestStatus.PENDING
                             && ((request.getSenderId().equals(senderId) && request.getReceiverId().equals(receiverId))
                             || (request.getSenderId().equals(receiverId) && request.getReceiverId().equals(senderId))));
             if (pendingRequestExists) {
@@ -114,20 +115,20 @@ public class FriendRequestService implements Observable<FriendRequest> {
      * @param status response status
      * @return updated friend request
      */
-    private FriendRequest updateRequestStatus(FriendRequestId id, FriendRequest.Status status) {
+    private FriendRequest updateRequestStatus(FriendRequestId id, RequestStatus status) {
         Objects.requireNonNull(id, "Friend request ID cannot be null");
         Objects.requireNonNull(status, "Request status cannot be null");
-        if (status == FriendRequest.Status.PENDING) {
-            throw new IllegalArgumentException("A response must be ACCEPTED or REJECTED");
+        if (status == RequestStatus.PENDING) {
+            throw new IllegalArgumentException("A response must be APPROVED or REJECTED");
         }
         FriendRequest request = findRequest(id);
         if (request == null) {
             throw new ServiceException("Friend request not found");
         }
-        if (request.getStatus() != FriendRequest.Status.PENDING) {
+        if (request.getStatus() != RequestStatus.PENDING) {
             throw new ServiceException("This friend request has already been answered");
         }
-        if (status == FriendRequest.Status.ACCEPTED) {
+        if (status == RequestStatus.APPROVED) {
             createFriendship(request);
         }
         request.setStatus(status);
@@ -146,7 +147,7 @@ public class FriendRequestService implements Observable<FriendRequest> {
      * @param status accepted or rejected status
      * @return updated request
      */
-    public FriendRequest respondToRequest(FriendRequestId id, Integer responderId, FriendRequest.Status status) {
+    public FriendRequest respondToRequest(FriendRequestId id, Integer responderId, RequestStatus status) {
         Objects.requireNonNull(id, "Friend request ID cannot be null");
         Objects.requireNonNull(responderId, "Responder ID cannot be null");
         if (!id.getReceiverId().equals(responderId)) {
