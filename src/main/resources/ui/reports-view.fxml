@@ -20,7 +20,8 @@
 <BorderPane prefHeight="550.0" prefWidth="800.0"
             xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="ui.ReportsController">
+            fx:controller="ui.ReportsController"
+            stylesheets="@style.css">
 
     <top>
         <HBox alignment="CENTER_LEFT" spacing="10.0">

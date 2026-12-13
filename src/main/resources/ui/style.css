@@ -1,0 +1,256 @@
+/* ==========================================================================
+   Tema: Obsidian Black, Royal Blue & Gold (JavaFX)
+   ========================================================================== */
+
+.root {
+    -fx-base: #0d1117;
+    -fx-background: #0d1117;
+    -fx-control-inner-background: #131922;
+    -fx-font-family: "Segoe UI", "Inter", sans-serif;
+    -fx-font-size: 13px;
+    -fx-text-fill: #e6edf3;
+}
+
+/* --- Etichete (Titluri secțiuni și text) --- */
+.label {
+    -fx-text-fill: #e6edf3;
+    -fx-font-weight: 600;
+}
+
+/* --- Butoane (Albastru închis cu contur Auriu) --- */
+.button {
+    -fx-background-color: linear-gradient(to bottom, #16263d, #0f1b2d);
+    -fx-text-fill: #f5d061;
+    -fx-font-weight: bold;
+    -fx-background-radius: 6px;
+    -fx-border-color: #c9a227;
+    -fx-border-width: 1px;
+    -fx-border-radius: 6px;
+    -fx-padding: 6px 14px;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -fx-background-color: linear-gradient(to bottom, #1f3a60, #162a46);
+    -fx-border-color: #ffd700;
+    -fx-text-fill: #ffffff;
+    -fx-effect: dropshadow(gaussian, rgba(212, 175, 55, 0.35), 8, 0.2, 0, 0);
+}
+
+.button:pressed {
+    -fx-background-color: #0b1422;
+    -fx-border-color: #a68218;
+    -fx-text-fill: #d4af37;
+}
+
+.button:disabled {
+    -fx-opacity: 0.45;
+    -fx-border-color: #30363d;
+    -fx-text-fill: #8b949e;
+}
+
+/* --- Separatoare (SplitPane) --- */
+.split-pane {
+    -fx-background-color: #0d1117;
+    -fx-padding: 4px;
+}
+
+.split-pane > .split-pane-divider {
+    -fx-background-color: #1f2937;
+    -fx-padding: 0 2px 0 2px;
+}
+
+/* --- Tabele (TableView) --- */
+.table-view {
+    -fx-background-color: #131922;
+    -fx-border-color: #263547;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-table-cell-border-color: #1e2736;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: linear-gradient(to bottom, #162438, #0f1928);
+    -fx-background-radius: 6px 6px 0 0;
+    -fx-border-color: transparent transparent #d4af37 transparent;
+    -fx-border-width: 0 0 1.5px 0;
+}
+
+.table-view .column-header,
+.table-view .filler {
+    -fx-background-color: transparent;
+    -fx-size: 34px;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #f5d061;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 0 8px 0 8px;
+}
+
+.table-view .table-row-cell {
+    -fx-background-color: #131922;
+    -fx-text-fill: #e6edf3;
+    -fx-cell-size: 30px;
+}
+
+.table-view .table-row-cell:odd {
+    -fx-background-color: #171f2b;
+}
+
+.table-view .table-row-cell:hover {
+    -fx-background-color: #1d2d44;
+}
+
+.table-view .table-row-cell:selected {
+    -fx-background-color: #1e3a5f;
+    -fx-border-color: #d4af37 transparent #d4af37 transparent;
+    -fx-border-width: 1px 0 1px 0;
+}
+
+.table-view .table-row-cell:selected .table-cell {
+    -fx-text-fill: #ffd700;
+    -fx-font-weight: bold;
+}
+
+.table-view .table-cell {
+    -fx-text-fill: #e6edf3;
+    -fx-padding: 0 8px 0 8px;
+    -fx-alignment: CENTER_LEFT;
+}
+
+.table-view .placeholder .label {
+    -fx-text-fill: #6e7681;
+    -fx-font-style: italic;
+}
+
+/* --- ComboBox, TextField, DatePicker, Spinner --- */
+.combo-box,
+.text-field,
+.date-picker,
+.spinner {
+    -fx-background-color: #131922;
+    -fx-text-fill: #e6edf3;
+    -fx-border-color: #2b4162;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+}
+
+.combo-box:hover,
+.text-field:focused,
+.date-picker:hover,
+.spinner:hover {
+    -fx-border-color: #d4af37;
+}
+
+.combo-box .list-cell {
+    -fx-background-color: #131922;
+    -fx-text-fill: #e6edf3;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: #131922;
+    -fx-border-color: #d4af37;
+}
+
+.combo-box-popup .list-cell:hover,
+.combo-box-popup .list-cell:selected {
+    -fx-background-color: #1e3a5f;
+    -fx-text-fill: #ffd700;
+}
+
+.combo-box .arrow {
+    -fx-background-color: #d4af37;
+}
+
+/* --- TabPane (pentru fereastra Reports) --- */
+.tab-pane .tab-header-area .tab-header-background {
+    -fx-background-color: #0a0e14;
+}
+
+.tab-pane .tab {
+    -fx-background-color: #131922;
+    -fx-border-color: #263547;
+    -fx-border-radius: 6px 6px 0 0;
+    -fx-background-radius: 6px 6px 0 0;
+    -fx-padding: 6px 14px;
+}
+
+.tab-pane .tab .tab-label {
+    -fx-text-fill: #8b949e;
+    -fx-font-weight: bold;
+}
+
+.tab-pane .tab:selected {
+    -fx-background-color: #16263d;
+    -fx-border-color: #d4af37 #d4af37 transparent #d4af37;
+}
+
+.tab-pane .tab:selected .tab-label {
+    -fx-text-fill: #ffd700;
+}
+
+/* --- ScrollBar discret --- */
+.scroll-bar:vertical,
+.scroll-bar:horizontal {
+    -fx-background-color: #0d1117;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: #263547;
+    -fx-background-radius: 4px;
+}
+
+.scroll-bar .thumb:hover {
+    -fx-background-color: #d4af37;
+}
+
+/* --- Grafice (BarChart & PieChart) --- */
+.chart-plot-background {
+    -fx-background-color: #131922;
+}
+
+.chart-vertical-grid-lines,
+.chart-horizontal-grid-lines {
+    -fx-stroke: #1f2d3d;
+}
+
+.axis {
+    -fx-tick-label-fill: #c9d1d9;
+}
+
+.axis-label {
+    -fx-text-fill: #f5d061;
+    -fx-font-weight: bold;
+}
+
+/* Culoarea barei din BarChart (Auriu regal) */
+.default-color0.chart-bar {
+    -fx-bar-fill: #d4af37;
+    -fx-background-radius: 4px 4px 0 0;
+}
+
+/* Culorile feliilor din PieChart (Albastru & Auriu) */
+.default-color0.chart-pie {
+    -fx-pie-color: #1f6feb;
+}
+
+.default-color1.chart-pie {
+    -fx-pie-color: #d4af37;
+}
+
+.default-color2.chart-pie {
+    -fx-pie-color: #388bfd;
+}
+
+.chart-legend {
+    -fx-background-color: #131922;
+    -fx-border-color: #263547;
+    -fx-border-radius: 6px;
+}
+
+.chart-legend-item {
+    -fx-text-fill: #e6edf3;
+}

@@ -71,6 +71,7 @@ public class StartApplication extends Application {
 
         FXMLLoader loader = new FXMLLoader(StartApplication.class.getResource("/ui/main-view.fxml"));
         Scene scene = new Scene(loader.load());
+        scene.getStylesheets().add(getClass().getResource("/ui/style.css").toExternalForm());
         MainController controller = loader.getController();
         controller.setServices(userService, friendshipService, friendRequestService, reportService);
 

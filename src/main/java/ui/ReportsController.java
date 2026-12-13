@@ -12,6 +12,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.chart.BarChart;
+import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.PieChart;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Alert;
@@ -127,6 +128,7 @@ public class ReportsController {
                 new SimpleStringProperty(data.getValue().suggestedUser().getLastname()));
         colSugMutualCount.setCellValueFactory(data ->
                 new SimpleObjectProperty<>(data.getValue().mutualFriendsCount()));
+
     }
 
     /**
@@ -230,6 +232,17 @@ public class ReportsController {
                     .map(stat -> new XYChart.Data<String, Number>(stat.month(), stat.count()))
                     .forEach(series.getData()::add);
             friendshipsBarChart.getData().add(series);
+
+            friendshipsBarChart.setCategoryGap(120);
+            friendshipsBarChart.setBarGap(5);
+
+            NumberAxis yAxis = (NumberAxis) friendshipsBarChart.getYAxis();
+            yAxis.setAutoRanging(false);
+            long maxVal = monthlyStats.stream().mapToLong(MonthlyFriendshipStat::count).max().orElse(5);
+            yAxis.setLowerBound(0);
+            yAxis.setUpperBound(maxVal + 1);
+            yAxis.setTickUnit(1);
+            yAxis.setMinorTickVisible(false);
 
             if (requestStats.isEmpty() && monthlyStats.isEmpty()) {
                 MessageAlert.showMessage("Empty Report", "No statistical data available.");
