@@ -22,8 +22,9 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 import service.FriendRequestService;
 import service.FriendshipService;
-import service.ServiceException;
+import service.ReportService;
 import service.UserService;
+import service.ServiceException;
 import util.Page;
 import util.Pageable;
 import util.observer.EntityChangeEvent;
@@ -69,6 +70,7 @@ public class MainController implements Observer<User> {
     private UserService userService;
     private FriendshipService friendshipService;
     private FriendRequestService friendRequestService;
+    private ReportService reportService;
     private User selectedUser;
     private int usersPage;
     private int friendsPage;
@@ -128,10 +130,11 @@ public class MainController implements Observer<User> {
      * @param friendRequestService friend-request management service
      */
     public void setServices(UserService userService, FriendshipService friendshipService,
-                            FriendRequestService friendRequestService) {
+                            FriendRequestService friendRequestService, ReportService reportService) {
         this.userService = userService;
         this.friendshipService = friendshipService;
         this.friendRequestService = friendRequestService;
+        this.reportService = reportService;
         userService.addObserver(this);
         friendshipService.addObserver(event -> runOnUiThread(this::refreshSelectedUserData));
         friendRequestService.addObserver(event -> runOnUiThread(this::refreshSelectedUserData));

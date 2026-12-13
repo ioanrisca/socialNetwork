@@ -17,6 +17,7 @@ import repository.Repository;
 import repository.factory.RepositoryFactory;
 import service.FriendshipService;
 import service.FriendRequestService;
+import service.ReportService;
 import service.UserService;
 import ui.MainController;
 
@@ -66,11 +67,12 @@ public class StartApplication extends Application {
         FriendRequestService friendRequestService =
                 new FriendRequestService(userRepository, friendshipRepository, friendshipService,
                         friendRequestRepository);
+        ReportService reportService = new ReportService(userRepository, friendshipRepository, friendRequestRepository);
 
         FXMLLoader loader = new FXMLLoader(StartApplication.class.getResource("/ui/main-view.fxml"));
         Scene scene = new Scene(loader.load());
         MainController controller = loader.getController();
-        controller.setServices(userService, friendshipService, friendRequestService);
+        controller.setServices(userService, friendshipService, friendRequestService, reportService);
 
         stage.setTitle("Social Network");
         stage.setScene(scene);
