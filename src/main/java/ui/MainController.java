@@ -131,6 +131,7 @@ public class MainController implements Observer<User> {
      * @param userService user management service
      * @param friendshipService friendship management service
      * @param friendRequestService friend-request management service
+     * @param reportService report-generation service
      */
     public void setServices(UserService userService, FriendshipService friendshipService,
                             FriendRequestService friendRequestService, ReportService reportService) {

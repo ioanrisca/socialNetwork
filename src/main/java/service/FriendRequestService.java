@@ -128,12 +128,30 @@ public class FriendRequestService implements Observable<FriendRequest> {
         if (request.getStatus() != RequestStatus.PENDING) {
             throw new ServiceException("This friend request has already been answered");
         }
+        Friendship createdFriendship = null;
         if (status == RequestStatus.APPROVED) {
-            createFriendship(request);
+            createdFriendship = createFriendship(request);
         }
         request.setStatus(status);
-        if (requestRepository.update(request) != null) {
-            throw new ServiceException("Friend request could not be updated");
+        try {
+            if (requestRepository.update(request) != null) {
+                throw new ServiceException("Friend request could not be updated");
+            }
+        } catch (RuntimeException exception) {
+            request.setStatus(RequestStatus.PENDING);
+            if (createdFriendship != null) {
+                try {
+                    friendshipRepository.delete(createdFriendship.getId());
+                } catch (RuntimeException rollbackException) {
+                    throw new ServiceException(
+                            "Friend request update failed and friendship rollback failed",
+                            rollbackException);
+                }
+            }
+            if (exception instanceof ServiceException) {
+                throw exception;
+            }
+            throw new ServiceException("Friend request could not be updated", exception);
         }
         notifyObservers(new EntityChangeEvent<>(ChangeEventType.UPDATE, request));
         return request;
@@ -224,18 +242,21 @@ public class FriendRequestService implements Observable<FriendRequest> {
      * @param request accepted request
      * @throws ServiceException if friendship persistence is not configured
      */
-    private void createFriendship(FriendRequest request) {
+    private Friendship createFriendship(FriendRequest request) {
         if (friendshipRepository == null) {
             throw new ServiceException("Friendship repository is not configured");
         }
         FriendshipId id = new FriendshipId(request.getSenderId(), request.getReceiverId());
         if (friendshipRepository.findOne(id) == null) {
             if (friendshipService != null) {
-                friendshipService.addFriendshipByIds(request.getSenderId(), request.getReceiverId());
+                return friendshipService.addFriendshipByIds(request.getSenderId(), request.getReceiverId());
             } else {
-                friendshipRepository.save(new Friendship(request.getSenderId(), request.getReceiverId()));
+                Friendship friendship = new Friendship(request.getSenderId(), request.getReceiverId());
+                friendshipRepository.save(friendship);
+                return friendship;
             }
         }
+        return null;
     }
 
     @Override

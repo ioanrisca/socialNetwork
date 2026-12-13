@@ -16,6 +16,11 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
+/**
+ * Provides data aggregation operations for social-network reports.
+ * Uses the configured repositories to calculate activity, rankings,
+ * suggestions, and aggregate statistics.
+ */
 public class ReportService {
 
     private final Repository<Integer, User> userRepository;
@@ -23,6 +28,13 @@ public class ReportService {
     private final Repository<FriendRequestId, FriendRequest> requestRepository;
 
 
+    /**
+     * Creates a report service using the application repositories.
+     *
+     * @param userRepository repository used to look up users
+     * @param friendshipRepository repository used to read friendships
+     * @param requestRepository repository used to read friend requests
+     */
     public ReportService(Repository<Integer, User> userRepository,
                          Repository<FriendshipId, Friendship> friendshipRepository,
                          Repository<FriendRequestId, FriendRequest> requestRepository) {
@@ -54,6 +66,12 @@ public class ReportService {
     /**
      * R1: Chronological history of friendships created and friend requests sent/received
      * for a user within a given date range.
+     *
+     * @param userId identifier of the user whose activity is reported
+     * @param fromDate inclusive start date
+     * @param toDate inclusive end date
+     * @return chronologically ordered friendship and friend-request activity
+     * @throws IllegalArgumentException if an argument is null or the interval is invalid
      */
     public List<ActivityItem> getUserHistory(Integer userId, LocalDate fromDate, LocalDate toDate) {
         if (userId == null || fromDate == null || toDate == null) {
@@ -64,12 +82,12 @@ public class ReportService {
         }
 
         LocalDateTime start = fromDate.atStartOfDay();
-        LocalDateTime end = toDate.atTime(23, 59, 59);
+        LocalDateTime end = toDate.plusDays(1).atStartOfDay();
         Map<Integer, User> users = getUsersMap();
 
         Stream<ActivityItem> friendshipStream = StreamSupport.stream(friendshipRepository.findAll().spliterator(), false)
                 .filter(f -> f.getIdUser1().equals(userId) || f.getIdUser2().equals(userId))
-                .filter(f -> f.getDateFrom() != null && !f.getDateFrom().isBefore(start) && !f.getDateFrom().isAfter(end))
+                .filter(f -> f.getDateFrom() != null && !f.getDateFrom().isBefore(start) && f.getDateFrom().isBefore(end))
                 .map(f -> {
                     Integer otherId = f.getIdUser1().equals(userId) ? f.getIdUser2() : f.getIdUser1();
                     User other = users.get(otherId);
@@ -79,7 +97,7 @@ public class ReportService {
 
         Stream<ActivityItem> requestStream = StreamSupport.stream(requestRepository.findAll().spliterator(), false)
                 .filter(r -> r.getSenderId().equals(userId) || r.getReceiverId().equals(userId))
-                .filter(r -> r.getCreatedAt() != null && !r.getCreatedAt().isBefore(start) && !r.getCreatedAt().isAfter(end))
+                .filter(r -> r.getCreatedAt() != null && !r.getCreatedAt().isBefore(start) && r.getCreatedAt().isBefore(end))
                 .map(r -> {
                     boolean isSent = r.getSenderId().equals(userId);
                     Integer otherId = isSent ? r.getReceiverId() : r.getSenderId();
@@ -96,6 +114,10 @@ public class ReportService {
 
     /**
      * R2: Top N users ordered descending by friend count, then ascending by full name.
+     *
+     * @param n maximum number of users to return
+     * @return top users ordered by friend count and full name
+     * @throws IllegalArgumentException if n is not positive
      */
     public List<UserStat> getTopNUsers(int n) {
         if (n <= 0) {
@@ -114,6 +136,10 @@ public class ReportService {
     /**
      * R3: Friend suggestions (friends of friends not yet friends with userId),
      * sorted descending by the number of mutual friends.
+     *
+     * @param userId identifier of the user receiving suggestions
+     * @return friend suggestions ordered by mutual-friend count
+     * @throws IllegalArgumentException if userId is null
      */
     public List<FriendSuggestion> getFriendSuggestions(Integer userId) {
         if (userId == null) {
@@ -137,6 +163,8 @@ public class ReportService {
 
     /**
      * R4 (part 1): Total number of friend requests grouped by status.
+     *
+     * @return request counts ordered by status name
      */
     public List<RequestStatusStat> getRequestStatsByStatus() {
         return StreamSupport.stream(requestRepository.findAll().spliterator(), false)
@@ -149,6 +177,8 @@ public class ReportService {
 
     /**
      * R4 (part 2): Number of new friendships grouped by year-month (YYYY-MM).
+     *
+     * @return monthly friendship counts ordered by month
      */
     public List<MonthlyFriendshipStat> getNewFriendshipsPerMonth() {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM");

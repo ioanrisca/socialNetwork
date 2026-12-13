@@ -12,6 +12,7 @@ import repository.db.FriendshipDbRepository;
 import repository.db.FriendRequestDbRepository;
 import repository.db.UserDbRepository;
 import repository.file.FriendshipFileRepository;
+import repository.file.FriendRequestFileRepository;
 import repository.file.UserFileRepository;
 
 import java.io.IOException;
@@ -144,13 +145,36 @@ public class RepositoryFactory  {
      * @throws RepositoryFactoryException if database connection properties are missing
      */
     public Repository<FriendRequestId, FriendRequest> createFriendRequestRepository() {
-        String url = properties.getProperty("repository.db.url");
-        String username = properties.getProperty("repository.db.user");
-        String password = properties.getProperty("repository.db.password");
-        if (url == null || username == null || password == null) {
-            throw new RepositoryFactoryException("Missing DB properties!");
-        }
-        return new FriendRequestDbRepository(url, username, password);
+        return switch (repositoryType) {
+            case MEMORY -> new InMemoryRepository<>(request -> {
+                if (request == null) {
+                    throw new IllegalArgumentException("Friend request cannot be null!");
+                }
+                if (request.getSenderId() == null || request.getReceiverId() == null
+                        || request.getSenderId().equals(request.getReceiverId())) {
+                    throw new IllegalArgumentException("Invalid friend request participants!");
+                }
+                if (request.getCreatedAt() == null || request.getStatus() == null) {
+                    throw new IllegalArgumentException("Friend request date and status cannot be null!");
+                }
+            });
+            case FILE -> {
+                String filePath = properties.getProperty("repository.file.friendRequests");
+                if (filePath == null || filePath.trim().isEmpty()) {
+                    throw new RepositoryFactoryException("Empty friend-request file path!");
+                }
+                yield new FriendRequestFileRepository(filePath);
+            }
+            case DATABASE -> {
+                String url = properties.getProperty("repository.db.url");
+                String username = properties.getProperty("repository.db.user");
+                String password = properties.getProperty("repository.db.password");
+                if (url == null || username == null || password == null) {
+                    throw new RepositoryFactoryException("Missing DB properties!");
+                }
+                yield new FriendRequestDbRepository(url, username, password);
+            }
+        };
     }
 
     /**
