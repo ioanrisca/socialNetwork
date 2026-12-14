@@ -118,10 +118,10 @@ public class FriendRequestDbRepository implements Repository<FriendRequestId, Fr
     }
 
     /**
-     * Updates the status of a pending friend request.
+     * Updates the response to a pending request or resets a rejected request for resending.
      *
-     * @param entity request containing the status to persist
-     * @return the entity if no pending request was updated, otherwise null
+     * @param entity request containing the new status and date
+     * @return the entity if the expected prior status was not found, otherwise null
      * @throws IllegalArgumentException if entity is null
      * @throws domain.validators.ValidationException if entity data is invalid
      * @throws repository.RepositoryException if the database operation fails
@@ -130,12 +130,18 @@ public class FriendRequestDbRepository implements Repository<FriendRequestId, Fr
     public FriendRequest update(FriendRequest entity) {
         if (entity == null) throw new IllegalArgumentException("Request cannot be null");
         validate(entity);
-        String sql = "UPDATE friend_requests SET status = ? WHERE from_id = ? AND to_id = ? AND status = 'PENDING'";
+        String expectedStatus = entity.getStatus() == RequestStatus.PENDING
+                ? databaseStatus(RequestStatus.REJECTED)
+                : databaseStatus(RequestStatus.PENDING);
+        String sql = "UPDATE friend_requests SET status = ?, date = ? "
+                + "WHERE from_id = ? AND to_id = ? AND status = ?";
         try (Connection connection = DriverManager.getConnection(url, username, password);
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, databaseStatus(entity.getStatus()));
-            statement.setInt(2, entity.getSenderId());
-            statement.setInt(3, entity.getReceiverId());
+            statement.setTimestamp(2, Timestamp.valueOf(entity.getCreatedAt()));
+            statement.setInt(3, entity.getSenderId());
+            statement.setInt(4, entity.getReceiverId());
+            statement.setString(5, expectedStatus);
             return statement.executeUpdate() == 0 ? entity : null;
         } catch (SQLException exception) {
             throw new RepositoryException("Error while updating friend request " + entity.getId(), exception);

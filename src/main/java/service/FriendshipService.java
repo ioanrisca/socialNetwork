@@ -51,19 +51,18 @@ public class FriendshipService extends ObservableSupport<Friendship> implements 
      */
     public void addFriendship(String username1, String username2) {
         try {
-            User user1 = StreamSupport.stream(userRepository.findAll().spliterator(), false)
+            List<User> users = StreamSupport.stream(userRepository.findAll().spliterator(), false).toList();
+            User user1 = users.stream()
                     .filter(u -> u.getUsername().equals(username1))
                     .findFirst().orElseThrow(() -> new ServiceException("User with this username does not exists!"));
 
-            User user2 = StreamSupport.stream(userRepository.findAll().spliterator(), false)
+            User user2 = users.stream()
                     .filter(u -> u.getUsername().equals(username2))
                     .findFirst().orElseThrow(() -> new ServiceException("User with this username does not exists!"));
 
             Friendship friendship = new Friendship(user1.getId(), user2.getId());
-            for (Friendship f : friendshipRepository.findAll()) {
-                if (f.getIdUser1().equals(friendship.getIdUser1()) && f.getIdUser2().equals(friendship.getIdUser2())) {
-                    throw new ServiceException("Friendship already exists!");
-                }
+            if (friendshipRepository.findOne(friendship.getId()) != null) {
+                throw new ServiceException("Friendship already exists!");
             }
             friendshipRepository.save(friendship);
             notifyObservers(new EntityChangeEvent<>(ChangeEventType.ADD, friendship));
@@ -247,12 +246,13 @@ public class FriendshipService extends ObservableSupport<Friendship> implements 
                     .toList();
 
             int total = allFriends.size();
-            int fromIndex = pageable.getPageNumber() * pageable.getPageSize();
+            long fromIndex = pageable.getOffset();
             if (fromIndex >= total) {
                 return new Page<>(List.of(), total);
             }
-            int toIndex = Math.min(fromIndex + pageable.getPageSize(), total);
-            return new Page<>(allFriends.subList(fromIndex, toIndex), total);
+            int startIndex = (int) fromIndex;
+            int toIndex = (int) Math.min(fromIndex + pageable.getPageSize(), total);
+            return new Page<>(allFriends.subList(startIndex, toIndex), total);
         } catch (RepositoryException e) {
             throw new ServiceException(e.getMessage());
         }
@@ -283,12 +283,13 @@ public class FriendshipService extends ObservableSupport<Friendship> implements 
                     .toList();
 
             int total = allFriendships.size();
-            int fromIndex = pageable.getPageNumber() * pageable.getPageSize();
+            long fromIndex = pageable.getOffset();
             if (fromIndex >= total) {
                 return new Page<>(List.of(), total);
             }
-            int toIndex = Math.min(fromIndex + pageable.getPageSize(), total);
-            return new Page<>(allFriendships.subList(fromIndex, toIndex), total);
+            int startIndex = (int) fromIndex;
+            int toIndex = (int) Math.min(fromIndex + pageable.getPageSize(), total);
+            return new Page<>(allFriendships.subList(startIndex, toIndex), total);
         } catch (RepositoryException e) {
             throw new ServiceException(e.getMessage());
         }

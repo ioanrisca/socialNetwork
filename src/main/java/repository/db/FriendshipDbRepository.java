@@ -227,7 +227,7 @@ public class FriendshipDbRepository implements FriendshipRepository {
         String sql = "SELECT * FROM friendships ORDER BY id_user1, id_user2 LIMIT ? OFFSET ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, pageable.getPageSize());
-            statement.setInt(2, pageable.getPageSize() * pageable.getPageNumber());
+            statement.setLong(2, pageable.getOffset());
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
                     Friendship friendship = new Friendship(resultSet.getInt("id_user1"),
@@ -294,7 +294,7 @@ public class FriendshipDbRepository implements FriendshipRepository {
             List<Friendship> friendshipsOnPage = new ArrayList<>();
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setInt(1, pageable.getPageSize());
-                statement.setInt(2, pageable.getPageSize() * pageable.getPageNumber());
+                statement.setLong(2, pageable.getOffset());
                 try (ResultSet resultSet = statement.executeQuery()) {
                     while (resultSet.next()) {
                         Friendship friendship = new Friendship(resultSet.getInt("id_user1"),
@@ -344,7 +344,7 @@ public class FriendshipDbRepository implements FriendshipRepository {
             pageStmt.setInt(2, userId);
             pageStmt.setInt(3, userId);
             pageStmt.setInt(4, pageable.getPageSize());
-            pageStmt.setInt(5, pageable.getPageNumber() * pageable.getPageSize());
+            pageStmt.setLong(5, pageable.getOffset());
 
             try (ResultSet rs = pageStmt.executeQuery()) {
                 while (rs.next()) {

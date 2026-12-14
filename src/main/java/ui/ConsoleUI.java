@@ -55,7 +55,7 @@ public class ConsoleUI {
                     case 5 -> uiRemoveFriendship();
                     case 6 -> uiPrintFriendships();
                     case 7 -> uiPrintNumberOfCommunities();
-                    case 8 -> uiPrintMostActiveCommunity();
+                    case 8 -> uiPrintLargestCommunity();
                     case 9 -> uiPrintSortedUsers();
                     case 10 -> uiLonelyUsers();
                     case 11 -> uiFilterFirstname();
@@ -90,7 +90,7 @@ public class ConsoleUI {
         System.out.println("5. Delete friendship");
         System.out.println("6. Print friendships");
         System.out.println("7. Number of communities");
-        System.out.println("8. Most active community");
+        System.out.println("8. Largest community");
         System.out.println("9. Sorted users(by username)");
         System.out.println("10. Users with no friends");
         System.out.println("11. Users filtered by last name");
@@ -176,11 +176,11 @@ public class ConsoleUI {
     }
 
     /**
-     * Identifies and prints the members of the most active community.
+     * Identifies and prints the members of the largest community.
      */
-    private void uiPrintMostActiveCommunity() {
-        System.out.println("Users from the most active community: ");
-        System.out.println(userService.getMostActiveGroup());
+    private void uiPrintLargestCommunity() {
+        System.out.println("Users from the largest community: ");
+        System.out.println(userService.getLargestGroup());
     }
 
     /**

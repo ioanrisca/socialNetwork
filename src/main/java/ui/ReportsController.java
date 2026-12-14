@@ -233,8 +233,9 @@ public class ReportsController {
                     .forEach(series.getData()::add);
             friendshipsBarChart.getData().add(series);
 
-            friendshipsBarChart.setCategoryGap(120);
-            friendshipsBarChart.setBarGap(5);
+            double gap = monthlyStats.size() <= 1 ? 120 : 25;
+            friendshipsBarChart.setCategoryGap(gap);
+            friendshipsBarChart.setBarGap(4);
 
             NumberAxis yAxis = (NumberAxis) friendshipsBarChart.getYAxis();
             yAxis.setAutoRanging(false);

@@ -8,6 +8,8 @@ import repository.RepositoryException;
 
 import java.io.*;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.format.DateTimeParseException;
 import java.util.List;
@@ -78,7 +80,7 @@ public abstract class AbstractFileRepository<ID, E extends Entity<ID>> extends I
                 }
             });
 
-        } catch (FileNotFoundException e) {
+        } catch (NoSuchFileException e) {
             System.out.println("The file " + fileName + " was not found. Empty repository");
         } catch (IOException e) {
             throw new RepositoryException("Fatal error when reading file " + fileName, e);
@@ -91,10 +93,15 @@ public abstract class AbstractFileRepository<ID, E extends Entity<ID>> extends I
      * @throws RepositoryException if an I/O error occurs while writing to the file
      */
     protected void writeToFile() {
-        try  {
+        try {
+            Path path = Paths.get(fileName);
             List<String> lines = StreamSupport.stream(findAll().spliterator(), false).
                                     map(this::createEntityAsString).collect(Collectors.toList());
-            Files.write(Paths.get(fileName), lines);
+            Path parent = path.getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+            Files.write(path, lines);
 
         } catch (IOException e) {
             throw new RepositoryException("Fatal error when writing file " + fileName, e);

@@ -236,7 +236,7 @@ public class UserDbRepository implements UserRepository {
         String sql = "SELECT * FROM users ORDER BY id LIMIT ? OFFSET ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, pageable.getPageSize());
-            statement.setInt(2, pageable.getPageSize() * pageable.getPageNumber());
+            statement.setLong(2, pageable.getOffset());
             try(ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
                     User user = new User(resultSet.getString("username"),
@@ -305,7 +305,7 @@ public class UserDbRepository implements UserRepository {
             List<User> usersOnPage = new ArrayList<>();
             try(PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setInt(1, pageable.getPageSize());
-                statement.setInt(2, pageable.getPageSize() * pageable.getPageNumber());
+                statement.setLong(2, pageable.getOffset());
                 try(ResultSet resultSet = statement.executeQuery()) {
                     while(resultSet.next()) {
                         User user = new User(resultSet.getString("username"),

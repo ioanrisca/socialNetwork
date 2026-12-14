@@ -14,6 +14,7 @@ import util.observer.EntityChangeEvent;
 import util.observer.Observable;
 import util.observer.ObservableSupport;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -70,11 +71,13 @@ public class FriendRequestService implements Observable<FriendRequest> {
     }
 
     /**
-     * Sends a new pending friend request.
+     * Sends a pending friend request, or resets a previously rejected request
+     * from the same sender to the same recipient.
+     * A pending request in either direction blocks the operation.
      *
      * @param senderId ID of the sending user
      * @param receiverId ID of the receiving user
-     * @return newly created friend request
+     * @return the created request or the existing request reset for resending
      */
     public FriendRequest sendRequest(Integer senderId, Integer receiverId) {
         if (senderId == null || receiverId == null) {
@@ -90,12 +93,35 @@ public class FriendRequestService implements Observable<FriendRequest> {
                     && friendshipRepository.findOne(new FriendshipId(senderId, receiverId)) != null) {
                 throw new ServiceException("These users are already friends");
             }
-            boolean pendingRequestExists = allRequests().stream()
-                    .anyMatch(request -> request.getStatus() == RequestStatus.PENDING
-                            && ((request.getSenderId().equals(senderId) && request.getReceiverId().equals(receiverId))
-                            || (request.getSenderId().equals(receiverId) && request.getReceiverId().equals(senderId))));
+            FriendRequestId requestId = new FriendRequestId(senderId, receiverId);
+            FriendRequest existingRequest = findRequest(requestId);
+            FriendRequest reverseRequest = findRequest(new FriendRequestId(receiverId, senderId));
+            boolean pendingRequestExists = (existingRequest != null
+                    && existingRequest.getStatus() == RequestStatus.PENDING)
+                    || (reverseRequest != null && reverseRequest.getStatus() == RequestStatus.PENDING);
             if (pendingRequestExists) {
                 throw new ServiceException("A pending friend request already exists between these users");
+            }
+            if (existingRequest != null) {
+                if (existingRequest.getStatus() != RequestStatus.REJECTED) {
+                    throw new ServiceException("This friend request has already been answered");
+                }
+                LocalDateTime previousCreatedAt = existingRequest.getCreatedAt();
+                RequestStatus previousStatus = existingRequest.getStatus();
+                existingRequest.resetForResend();
+                try {
+                    if (requestRepository.update(existingRequest) != null) {
+                        throw new ServiceException("Friend request could not be reset");
+                    }
+                } catch (RuntimeException exception) {
+                    existingRequest.restoreState(previousCreatedAt, previousStatus);
+                    if (exception instanceof ServiceException) {
+                        throw exception;
+                    }
+                    throw new ServiceException("Friend request could not be reset", exception);
+                }
+                notifyObservers(new EntityChangeEvent<>(ChangeEventType.UPDATE, existingRequest));
+                return existingRequest;
             }
             FriendRequest request = new FriendRequest(senderId, receiverId);
             if (requestRepository.save(request) != null) {
@@ -175,7 +201,7 @@ public class FriendRequestService implements Observable<FriendRequest> {
     }
 
     /**
-     * Deletes a friend request.
+     * Deletes a friend request regardless of its status.
      *
      * @param id composite request identifier
      * @return deleted request, or null if it did not exist

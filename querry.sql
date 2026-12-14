@@ -15,7 +15,8 @@ CREATE TABLE friendships (
     CONSTRAINT pk_friendship PRIMARY KEY (id_user1, id_user2)
 );
 
--- Friend requests are retained after being approved or rejected.
+-- Requests are retained after a response. A rejected request may be resent by
+-- resetting its status to PENDING and refreshing its date on the same row.
 CREATE TABLE friend_requests (
     from_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     to_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

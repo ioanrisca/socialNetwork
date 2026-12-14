@@ -44,4 +44,13 @@ public class Pageable {
     public int  getPageSize() {
         return pageSize;
     }
+
+    /**
+     * Returns the zero-based offset of the first item on the requested page.
+     *
+     * @return the pagination offset
+     */
+    public long getOffset() {
+        return (long) pageNumber * pageSize;
+    }
 }

@@ -1,7 +1,7 @@
 package domain;
 
 /**
- * Legacy status values for persisted friend requests.
+ * Lifecycle statuses for friend requests.
  */
 public enum RequestStatus {
     /** Request is waiting for a response. */

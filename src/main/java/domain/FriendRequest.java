@@ -9,7 +9,7 @@ import java.util.Objects;
  */
 public class FriendRequest extends Entity<FriendRequestId> {
     /** Date and time when the request was created. */
-    private final LocalDateTime createdAt;
+    private LocalDateTime createdAt;
     /** Current response status of the request. */
     private RequestStatus status;
 
@@ -85,6 +85,30 @@ public class FriendRequest extends Entity<FriendRequestId> {
      * @throws NullPointerException if status is null
      */
     public void setStatus(RequestStatus status) {
+        this.status = Objects.requireNonNull(status, "Request status cannot be null");
+    }
+
+    /**
+     * Resets a rejected request when its sender submits it again.
+     *
+     * @throws IllegalStateException if the request is not rejected
+     */
+    public void resetForResend() {
+        if (status != RequestStatus.REJECTED) {
+            throw new IllegalStateException("Only a rejected request can be resent");
+        }
+        this.createdAt = LocalDateTime.now();
+        this.status = RequestStatus.PENDING;
+    }
+
+    /**
+     * Restores request data if persistence of a resend fails.
+     *
+     * @param createdAt previous creation date
+     * @param status previous status
+     */
+    public void restoreState(LocalDateTime createdAt, RequestStatus status) {
+        this.createdAt = Objects.requireNonNull(createdAt, "Request date cannot be null");
         this.status = Objects.requireNonNull(status, "Request status cannot be null");
     }
 }

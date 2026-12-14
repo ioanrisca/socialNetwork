@@ -214,50 +214,56 @@ public class UserService extends ObservableSupport<User> implements Observable<U
     }
 
     /**
-     * Recursively traverses reachable nodes using DFS to mark all connected users in a community.
+     * Traverses reachable nodes using iterative DFS to mark all connected users in a community.
      *
      * @param userId  the ID of the current user node being visited
      * @param adj     the adjacency map representing the social network graph
      * @param visited the set tracking visited user identifiers
      */
     private void dfs(Integer userId, Map<Integer, List<Integer>> adj, Set<Integer> visited) {
-        visited.add(userId);
-        for (Integer friendId : adj.getOrDefault(userId, List.of())) {
-            if (!visited.contains(friendId)) {
-                dfs(friendId, adj, visited);
+        Deque<Integer> pending = new ArrayDeque<>();
+        if (visited.add(userId)) {
+            pending.push(userId);
+        }
+        while (!pending.isEmpty()) {
+            Integer currentId = pending.pop();
+            for (Integer friendId : adj.getOrDefault(currentId, List.of())) {
+                if (visited.add(friendId)) {
+                    pending.push(friendId);
+                }
             }
         }
     }
 
     /**
-     /**
-     * Identifies the most active community, defined as the connected component
-     * containing the longest simple path.
+     * Identifies the largest community as the connected component
+     * with the largest number of members.
      *
-     * @return a List containing the IDs of the members in the most active community
+     * @return a List containing the IDs of the members in the largest community
      * @throws ServiceException if a repository error occurs
      */
-    public List<Integer> getMostActiveGroup() {
+    public List<Integer> getLargestGroup() {
         try {
             Map<Integer, List<Integer>> adj = buildAdjacencyMap();
             Set<Integer> visited = new HashSet<>();
-
-            return adj.keySet().stream()
-                    .filter(id -> !visited.contains(id))
-                    .map(id -> {
-                        List<Integer> currentGroup = new ArrayList<>();
-                        dfsForGroup(id, adj, visited, currentGroup);
-                        return currentGroup;
-                    })
-                    .max(Comparator.comparingInt(group -> getMaxLength(group, adj)))
-                    .orElse(new ArrayList<>());
+            List<Integer> largestGroup = new ArrayList<>();
+            for (Integer userId : adj.keySet()) {
+                if (!visited.contains(userId)) {
+                    List<Integer> currentGroup = new ArrayList<>();
+                    dfsForGroup(userId, adj, visited, currentGroup);
+                    if (currentGroup.size() > largestGroup.size()) {
+                        largestGroup = currentGroup;
+                    }
+                }
+            }
+            return largestGroup;
         } catch (RepositoryException e) {
             throw new ServiceException(e.getMessage());
         }
     }
 
     /**
-     * Performs DFS to collect all member IDs belonging to a single connected component.
+     * Performs iterative DFS to collect all member IDs belonging to a connected component.
      *
      * @param userId       the ID of the current user node
      * @param adj          the adjacency map representing the social network graph
@@ -265,47 +271,18 @@ public class UserService extends ObservableSupport<User> implements Observable<U
      * @param currentGroup the list accumulating all member IDs of the current component
      */
     private void dfsForGroup(Integer userId, Map<Integer, List<Integer>> adj, Set<Integer> visited, List<Integer> currentGroup) {
+        Deque<Integer> pending = new ArrayDeque<>();
         visited.add(userId);
-        currentGroup.add(userId);
-        for (Integer friendId : adj.getOrDefault(userId, List.of())) {
-            if (!visited.contains(friendId)) {
-                dfsForGroup(friendId, adj, visited, currentGroup);
+        pending.push(userId);
+        while (!pending.isEmpty()) {
+            Integer currentId = pending.pop();
+            currentGroup.add(currentId);
+            for (Integer friendId : adj.getOrDefault(currentId, List.of())) {
+                if (visited.add(friendId)) {
+                    pending.push(friendId);
+                }
             }
         }
-    }
-
-    /**
-     * Calculates the longest simple path within a specific community by running
-     * a backtracking DFS from each member node.
-     *
-     * @param currentGroup the list of user IDs in the community
-     * @param adj          the adjacency map representing the social network graph
-     * @return the length of the longest simple path in the community
-     */
-    private int getMaxLength(List<Integer> currentGroup, Map<Integer, List<Integer>> adj) {
-        return currentGroup.stream()
-                .mapToInt(startId -> dfsForLength(startId, adj, new HashSet<>()))
-                .max()
-                .orElse(0);
-    }
-
-    /**
-     * Backtracking recursive search to calculate the maximum simple path depth starting from a node.
-     *
-     * @param currentId the ID of the current node in the path
-     * @param adj       the adjacency map representing the social network graph
-     * @param visited   the set tracking nodes on the current path to avoid cycles
-     * @return the maximum path depth reachable from this node
-     */
-    private int dfsForLength(Integer currentId, Map<Integer, List<Integer>> adj, Set<Integer> visited) {
-        visited.add(currentId);
-        int max = adj.getOrDefault(currentId, List.of()).stream()
-                .filter(friendId -> !visited.contains(friendId))
-                .mapToInt(friendId -> dfsForLength(friendId, adj, visited))
-                .max()
-                .orElse(0);
-        visited.remove(currentId);
-        return max + 1;
     }
 
     /**
@@ -371,12 +348,13 @@ public class UserService extends ObservableSupport<User> implements Observable<U
                     .toList();
 
             int total = allUsers.size();
-            int fromIndex = pageable.getPageNumber() * pageable.getPageSize();
+            long fromIndex = pageable.getOffset();
             if (fromIndex >= total) {
                 return new Page<>(List.of(), total);
             }
-            int toIndex = Math.min(fromIndex + pageable.getPageSize(), total);
-            return new Page<>(allUsers.subList(fromIndex, toIndex), total);
+            int startIndex = (int) fromIndex;
+            int toIndex = (int) Math.min(fromIndex + pageable.getPageSize(), total);
+            return new Page<>(allUsers.subList(startIndex, toIndex), total);
         } catch (RepositoryException e) {
             throw new ServiceException(e.getMessage());
         }
